@@ -67,6 +67,19 @@ con [React Flow]. Dos sentidos: certificado/secreto → aplicaciones (cada una c
 ubicación, si está definida) → ambiente; y aplicación → ambientes → certificados/secretos (vista
 invertida), también con su ubicación por aplicación.
 
+**Renovación de certificados** — Desde el detalle de un certificado, "Solicitar renovación" abre un
+`AssetRenewal`. Ahí, "Generar par de llaves y CSR" genera el par de llaves **en el navegador** (Web
+Crypto + `@peculiar/x509`) y arma el CSR con el Subject/SANs indicados; la llave privada nunca viaja
+a CSLM ni se guarda en ningún lugar — se ofrece para descarga una única vez. El CSR sí se guarda en
+el `AssetRenewal` (solo contiene la llave pública), así que puede volver a descargarse cuantas veces
+haga falta. Algoritmos disponibles: RSA 2048/4096, ECDSA P-256/P-384 y ML-DSA-44/65/87
+(post-cuántico, FIPS 204, donde el navegador lo soporte). Al subir el certificado ya firmado por la
+CA, `CsrService` valida con BouncyCastle que su llave pública coincide exactamente con la del CSR
+guardado antes de aceptarlo; si coincide, crea el certificado nuevo heredando ambiente, equipo, tipo
+y aplicaciones del que reemplaza, y completa la renovación marcándolo como `REPLACED` — el mismo
+mecanismo que ya existía para elegir un certificado existente como reemplazo, ahora disparado
+automáticamente.
+
 **Frontend** — Vite + React + TypeScript + MUI + React Router + Axios. Pantallas: Login,
 Dashboard (resumen, semáforo, próximos vencimientos), Certificates (listado/detalle/grafo de
 dependencias), Secrets (listado/detalle — el valor real del secreto nunca se almacena ni se

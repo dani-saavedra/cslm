@@ -51,8 +51,11 @@ Observabilidad vía Actuator + Micrometer/Prometheus y logs correlacionados por 
 **Seguridad** — Spring Security + JWT propio (`/api/auth/login`). Roles: `ADMIN` (CRUD completo +
 configuración de administración + gestión de usuarios/roles), `OPERATOR` (crear/actualizar
 certificados, secretos, aplicaciones y sus vínculos, sin eliminar ni administrar catálogos),
-`VIEWER` (solo lectura). SSO opcional con Google (ver más abajo): emite el mismo JWT que el login
-local, así que el resto del modelo de autorización no se tocó — solo cambia quién emite el token
+`VIEWER` (solo lectura), `AUDITOR` (lectura de todo, incluyendo `/api/audit-log` y el listado de
+usuarios — normalmente exclusivos de ADMIN — pero sin ninguna escritura; no viene con un usuario
+sembrado, se asigna desde Administración → Usuarios). SSO opcional con Google (ver más abajo): emite
+el mismo JWT que el login local, así que el resto del modelo de autorización no se tocó — solo
+cambia quién emite el token
 y que un usuario recién creado por Google arranca sin ningún rol hasta que un admin se lo asigna.
 
 **Notificaciones** — `NotificationRule` define umbrales configurables de días de anticipación
@@ -66,6 +69,19 @@ correo de contacto individual por certificado/secreto); el resultado (enviado o 
 con [React Flow]. Dos sentidos: certificado/secreto → aplicaciones (cada una con su nodo de
 ubicación, si está definida) → ambiente; y aplicación → ambientes → certificados/secretos (vista
 invertida), también con su ubicación por aplicación.
+
+**Renovación de certificados** — Desde el detalle de un certificado, "Solicitar renovación" abre un
+`AssetRenewal`. Ahí, "Generar par de llaves y CSR" genera el par de llaves **en el navegador** (Web
+Crypto + `@peculiar/x509`) y arma el CSR con el Subject/SANs indicados; la llave privada nunca viaja
+a CSLM ni se guarda en ningún lugar — se ofrece para descarga una única vez. El CSR sí se guarda en
+el `AssetRenewal` (solo contiene la llave pública), así que puede volver a descargarse cuantas veces
+haga falta. Algoritmos disponibles: RSA 2048/4096, ECDSA P-256/P-384 y ML-DSA-44/65/87
+(post-cuántico, FIPS 204, donde el navegador lo soporte). Al subir el certificado ya firmado por la
+CA, `CsrService` valida con BouncyCastle que su llave pública coincide exactamente con la del CSR
+guardado antes de aceptarlo; si coincide, crea el certificado nuevo heredando ambiente, equipo, tipo
+y aplicaciones del que reemplaza, y completa la renovación marcándolo como `REPLACED` — el mismo
+mecanismo que ya existía para elegir un certificado existente como reemplazo, ahora disparado
+automáticamente.
 
 **Frontend** — Vite + React + TypeScript + MUI + React Router + Axios. Pantallas: Login,
 Dashboard (resumen, semáforo, próximos vencimientos), Certificates (listado/detalle/grafo de
@@ -230,11 +246,13 @@ de un parser por regex — ver `logback-spring.xml`.
 
 ## Plantillas de carga masiva
 
-`docs/import-template/CSLM_Plantilla_Carga_Certificados.xlsx` es la plantilla Excel preparada
-para la futura importación masiva de certificados: una hoja por certificado, otra para la
-relación certificado↔aplicación↔ubicación (un certificado puede repetirse una fila por cada
-aplicación en la que está cargado), y una hoja de catálogos para las listas desplegables. Hoy es
-solo el formato de entrada — todavía no existe el endpoint de importación que la consuma.
+`docs/import-template/CSLM_Plantilla_Carga_Certificados.xlsx` es la plantilla Excel para la
+importación masiva de certificados: una hoja por certificado, otra para la relación
+certificado↔aplicación↔ubicación (un certificado puede repetirse una fila por cada aplicación en la
+que está cargado), y una hoja de catálogos para las listas desplegables. `POST
+/api/certificates/import` (solo `ADMIN`) la procesa vía `CertificateBulkImportService`: todo o nada
+— si el archivo falla la validación, no se crea ningún certificado y la respuesta lista cada error
+encontrado.
 
 ## Descubrimiento de certificados por red (PoC)
 
@@ -297,7 +315,7 @@ CSLM/
 ├── backend/
 │   ├── src/main/java/com/cslm/{config,security,domain,repository,dto,service,controller,
 │   │                            exception,scheduler,audit,health,logging}
-│   ├── src/main/resources/{application.yml, logback-spring.xml, db/migration/V1..V4}
+│   ├── src/main/resources/{application.yml, logback-spring.xml, db/migration/V1..V11}
 │   └── src/test/java/com/cslm/...
 └── frontend/
     └── src/{api,components,contexts,layout,pages,types,test}
@@ -308,13 +326,9 @@ CSLM/
 - La integración con un Secret Manager/Vault está modelada (sistema de almacenamiento + referencia
   externa) pero no se invoca realmente — es a propósito, según la especificación ("CSLM administra
   únicamente el metadato").
-- El historial de auditoría se expone vía `GET /api/audit-log` (solo ADMIN); todavía no hay una
-  pantalla dedicada en el frontend.
 - Programación distribuida/idempotente: el job de notificaciones hoy es una única tarea
   `@Scheduled`; su verificación de deduplicación por (activo, regla, día) ya lo deja listo para
   particionarse o moverse a un scheduler distribuido más adelante sin cambiar el comportamiento.
-- La plantilla de carga masiva de certificados existe, pero el endpoint que la procese todavía no
-  está implementado.
 
 ## Licencia
 

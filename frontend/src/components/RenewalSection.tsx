@@ -38,9 +38,6 @@ const ALGORITHM_OPTIONS: { value: KeyAlgorithmChoice; label: string }[] = [
   { value: 'RSA-4096', label: 'RSA 4096' },
   { value: 'ECDSA-P256', label: 'ECDSA P-256' },
   { value: 'ECDSA-P384', label: 'ECDSA P-384' },
-  { value: 'ML-DSA-44', label: 'ML-DSA-44 (post-cuántico)' },
-  { value: 'ML-DSA-65', label: 'ML-DSA-65 (post-cuántico)' },
-  { value: 'ML-DSA-87', label: 'ML-DSA-87 (post-cuántico)' },
 ];
 
 function GenerateCsrDialog({

@@ -1,26 +1,17 @@
-import 'reflect-metadata';
-import {
-  DNS,
-  Pkcs10CertificateRequestGenerator,
-  PemConverter,
-  SubjectAlternativeNameExtension,
-  type JsonGeneralNames,
-} from '@peculiar/x509';
+import { KEYUTIL, KJUR } from 'jsrsasign';
 
 // This module never sends the generated key pair anywhere: both PEM strings it returns
 // (privateKeyPem, csrPem) live only in the caller's memory, for a one-time local download.
 // CSLM's backend never sees - and therefore can never persist - the private key.
+//
+// Key/CSR generation uses jsrsasign (a pure-JS implementation) rather than the browser's
+// native Web Crypto API. Web Crypto's `crypto.subtle` only exists in a "secure context"
+// (HTTPS, or http://localhost) - CSLM is meant to also be reachable over plain HTTP on a
+// non-localhost host, where `crypto.subtle` would be undefined. The trade-off is that
+// NIST FIPS 204 post-quantum signatures (ML-DSA), which Web Crypto added natively, have no
+// pure-JS implementation yet and so aren't offered here.
 
-export type KeyAlgorithmChoice =
-  | 'RSA-2048'
-  | 'RSA-4096'
-  | 'ECDSA-P256'
-  | 'ECDSA-P384'
-  // NIST FIPS 204 post-quantum signatures. Only supported by browsers that have shipped
-  // ML-DSA in Web Crypto - check before offering it to users on an older browser.
-  | 'ML-DSA-44'
-  | 'ML-DSA-65'
-  | 'ML-DSA-87';
+export type KeyAlgorithmChoice = 'RSA-2048' | 'RSA-4096' | 'ECDSA-P256' | 'ECDSA-P384';
 
 export interface CsrSubject {
   commonName: string;
@@ -43,67 +34,57 @@ export interface GenerateCsrResult {
   keyAlgorithm: KeyAlgorithmChoice;
 }
 
+// jsrsasign expects a slash-prefixed DN string (e.g. "/C=CO/O=Example/CN=example.com"),
+// conventionally ordered outer-to-inner: C, ST, L, O, OU, CN.
 function buildSubjectDn(subject: CsrSubject): string {
-  const parts: string[] = [`CN=${subject.commonName}`];
+  const parts: string[] = [];
+  if (subject.country) parts.push(`C=${subject.country}`);
+  if (subject.state) parts.push(`ST=${subject.state}`);
+  if (subject.locality) parts.push(`L=${subject.locality}`);
   if (subject.organization) parts.push(`O=${subject.organization}`);
   if (subject.organizationalUnit) parts.push(`OU=${subject.organizationalUnit}`);
-  if (subject.locality) parts.push(`L=${subject.locality}`);
-  if (subject.state) parts.push(`ST=${subject.state}`);
-  if (subject.country) parts.push(`C=${subject.country}`);
-  return parts.join(',');
+  parts.push(`CN=${subject.commonName}`);
+  return `/${parts.join('/')}`;
 }
 
-function keyGenerationAlgorithm(choice: KeyAlgorithmChoice): RsaHashedKeyGenParams | EcKeyGenParams | Algorithm {
+function generateKeypair(choice: KeyAlgorithmChoice) {
   switch (choice) {
     case 'RSA-2048':
-      return { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' };
+      return KEYUTIL.generateKeypair('RSA', 2048);
     case 'RSA-4096':
-      return { name: 'RSASSA-PKCS1-v1_5', modulusLength: 4096, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' };
+      return KEYUTIL.generateKeypair('RSA', 4096);
     case 'ECDSA-P256':
-      return { name: 'ECDSA', namedCurve: 'P-256' };
+      return KEYUTIL.generateKeypair('EC', 'secp256r1');
     case 'ECDSA-P384':
-      return { name: 'ECDSA', namedCurve: 'P-384' };
-    case 'ML-DSA-44':
-    case 'ML-DSA-65':
-    case 'ML-DSA-87':
-      // FIPS 204 carries no parameters beyond the name (same convention as Ed25519).
-      return { name: choice };
+      return KEYUTIL.generateKeypair('EC', 'secp384r1');
   }
 }
 
-function signingAlgorithm(choice: KeyAlgorithmChoice): Algorithm | EcdsaParams {
-  if (choice.startsWith('ML-DSA')) return { name: choice };
-  return choice.startsWith('ECDSA') ? { name: 'ECDSA', hash: 'SHA-256' } : { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
+function signatureAlgorithm(choice: KeyAlgorithmChoice): string {
+  return choice.startsWith('ECDSA') ? 'SHA256withECDSA' : 'SHA256withRSA';
 }
 
 export async function generateKeyPairAndCsr(params: GenerateCsrParams): Promise<GenerateCsrResult> {
-  // RSA, ECDSA and ML-DSA are all asymmetric, so this always yields a key pair - the
-  // CryptoKey branch in generateKey's generic overload is for symmetric algorithms only.
-  const keys = (await crypto.subtle.generateKey(
-    keyGenerationAlgorithm(params.keyAlgorithm),
-    true,
-    ['sign', 'verify']
-  )) as CryptoKeyPair;
+  const keypair = generateKeypair(params.keyAlgorithm);
 
-  const extensions = [];
-  if (params.sanDnsNames && params.sanDnsNames.length > 0) {
-    const sanJson: JsonGeneralNames = params.sanDnsNames.map((value) => ({ type: DNS, value }));
-    extensions.push(new SubjectAlternativeNameExtension(sanJson, false));
-  }
+  const ext =
+    params.sanDnsNames && params.sanDnsNames.length > 0
+      ? [{ subjectAltName: { array: params.sanDnsNames.map((dns) => ({ dns })) } }]
+      : undefined;
 
-  const csr = await Pkcs10CertificateRequestGenerator.create({
-    name: buildSubjectDn(params.subject),
-    keys,
-    signingAlgorithm: signingAlgorithm(params.keyAlgorithm),
-    extensions,
+  const csrPem = KJUR.asn1.csr.CSRUtil.newCSRPEM({
+    subject: { str: buildSubjectDn(params.subject) },
+    sbjpubkey: keypair.pubKeyObj,
+    ext,
+    sigalg: signatureAlgorithm(params.keyAlgorithm),
+    sbjprvkey: keypair.prvKeyObj,
   });
 
-  const pkcs8 = await crypto.subtle.exportKey('pkcs8', keys.privateKey);
-  const privateKeyPem = PemConverter.encode(pkcs8, PemConverter.PrivateKeyTag);
+  const privateKeyPem = KEYUTIL.getPEM(keypair.prvKeyObj, 'PKCS8PRV');
 
   return {
     privateKeyPem,
-    csrPem: csr.toString('pem'),
+    csrPem,
     keyAlgorithm: params.keyAlgorithm,
   };
 }

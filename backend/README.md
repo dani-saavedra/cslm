@@ -96,20 +96,24 @@ curl -s http://localhost:8080/api/auth/login \
 | `SMTP_USERNAME` / `SMTP_PASSWORD` | *(vacío)* | Credenciales SMTP |
 | `SMTP_AUTH` / `SMTP_STARTTLS` | `false` / `false` | Flags SMTP |
 | `SMTP_FROM` | `cslm-noreply@example.com` | Remitente de las notificaciones |
-| `JWT_SECRET` | *(valor de dev)* | Clave de firma del JWT — **cambiar en producción** |
-| `JWT_EXPIRATION_MINUTES` | `480` | Vigencia del token |
+| `JWT_SECRET` | *(ninguno)* | Clave de firma del JWT. Si no se define, se genera una aleatoria por instancia al arrancar (no sobrevive un reinicio ni sirve para varias réplicas) — ver `JwtProperties`. Si se define, debe tener al menos 32 bytes y no puede ser el valor de ejemplo que antes estaba publicado en el repo: la app rechaza arrancar en ese caso |
+| `JWT_EXPIRATION_MINUTES` | `30` | Vigencia del token |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Orígenes permitidos (separados por coma) |
 | `NOTIFICATIONS_ENABLED` | `true` | Activa/desactiva el job de notificaciones |
 | `NOTIFICATIONS_CRON` | `0 0 7 * * *` | Cron del job diario de vencimientos |
+| `CSLM_DEMO_DATA_ENABLED` | `true` | Siembra usuarios/datos de demo (`admin`/`operator`/`viewer` con contraseñas publicadas) y muestra el hint de credenciales en el login. Poner en `false` fuera de un demo desechable |
 
 Ningún valor sensible está incrustado en el código ni en la imagen.
 
 ## Migraciones y datos de ejemplo
 
-Flyway se ejecuta automáticamente al arrancar. El seed incluye 4 aplicaciones (Corporate Banking,
-Mobile Banking, Payments, Treasury), 4 equipos, 5 ambientes y 10 certificados + 5 secretos con
-fechas de expiración que cubren todos los estados del semáforo (verde / amarillo / naranja / rojo
-/ vencido).
+Flyway se ejecuta automáticamente al arrancar, leyendo `db/migration` (esquema) siempre y
+`db/seed` (usuarios y datos de demo) solo si `cslm.demo-data.enabled` es `true` (variable
+`CSLM_DEMO_DATA_ENABLED`, por defecto `true` — ver `DemoDataFlywayConfig`). El seed incluye los 3
+usuarios de ejemplo, 4 aplicaciones (Corporate Banking, Mobile Banking, Payments, Treasury), 4
+equipos, 5 ambientes y 10 certificados + 5 secretos con fechas de expiración que cubren todos los
+estados del semáforo (verde / amarillo / naranja / rojo / vencido). Con el flag en `false`, el
+esquema se crea igual pero sin ninguno de esos datos ni cuentas con contraseñas publicadas.
 
 ## Auditoría inmutable
 

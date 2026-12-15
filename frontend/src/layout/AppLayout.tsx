@@ -41,8 +41,12 @@ const navItems = [
   { label: 'Auditoría', path: '/audit-log', icon: <HistoryIcon /> },
 ];
 
-// VIEWER loses these from the sidebar entirely (Ambientes, Notificaciones, Administración).
-const VIEWER_HIDDEN_PATHS = ['/environments', '/notifications', '/administration'];
+// VIEWER loses these from the sidebar (Ambientes, Administración are write/admin screens).
+// Notificaciones stays visible - VIEWER is read-only everywhere, including here (matches the
+// approved permission matrix and the unrestricted GET /api/notifications on the backend; see
+// H-05 in the security audit - the sidebar used to hide this only for VIEWER with no backing
+// route or API restriction, which was the actual inconsistency to fix).
+const VIEWER_HIDDEN_PATHS = ['/environments', '/administration'];
 
 // Auditoría is only for ADMIN and AUDITOR (read-only access to everything, including this).
 const AUDIT_LOG_PATH = '/audit-log';

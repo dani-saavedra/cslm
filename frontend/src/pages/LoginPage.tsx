@@ -20,11 +20,20 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [googleSsoEnabled, setGoogleSsoEnabled] = useState(false);
+  // H-02: only show the demo-credentials hint when the backend confirms those accounts
+  // actually exist (cslm.demo-data.enabled) - defaults to hidden until confirmed.
+  const [demoDataEnabled, setDemoDataEnabled] = useState(false);
 
   useEffect(() => {
     getAuthConfig()
-      .then((config) => setGoogleSsoEnabled(config.googleSsoEnabled))
-      .catch(() => setGoogleSsoEnabled(false));
+      .then((config) => {
+        setGoogleSsoEnabled(config.googleSsoEnabled);
+        setDemoDataEnabled(config.demoDataEnabled);
+      })
+      .catch(() => {
+        setGoogleSsoEnabled(false);
+        setDemoDataEnabled(false);
+      });
     if (searchParams.get('ssoError')) {
       setError('No se pudo completar el inicio de sesión con Google. Intentá de nuevo.');
     }
@@ -115,9 +124,11 @@ export default function LoginPage() {
             </Button>
           </>
         )}
-        <Typography variant="caption" color="text.secondary" sx={{ mt: 2, display: 'block' }}>
-          Usuarios de prueba: admin / Admin123!, operator / Operator123!, viewer / Viewer123!
-        </Typography>
+        {demoDataEnabled && (
+          <Typography variant="caption" color="text.secondary" sx={{ mt: 2, display: 'block' }}>
+            Usuarios de prueba: admin / Admin123!, operator / Operator123!, viewer / Viewer123!
+          </Typography>
+        )}
       </Paper>
     </Box>
   );

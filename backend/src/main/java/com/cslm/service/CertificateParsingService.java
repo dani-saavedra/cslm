@@ -76,14 +76,33 @@ public class CertificateParsingService {
             throw new BadRequestException("Debe adjuntar un archivo de certificado.");
         }
         try {
+            return readLeafCertificate(file.getBytes());
+        } catch (IOException e) {
+            throw new BadRequestException("No se pudo leer el certificado. Formatos soportados: PEM, CRT, CER, DER.");
+        }
+    }
+
+    // H-06: the certificate-save path (CertificateService) stores whatever PEM text it's given
+    // without otherwise looking at it. Routing it through the same X.509 parser used for
+    // uploads rejects non-certificate content (CWE-1286) before it's ever persisted; on success
+    // it also re-normalizes the stored value to a clean PEM, same as a regular upload would.
+    public String validateAndNormalizePem(String certificatePem) {
+        if (certificatePem == null || certificatePem.isBlank()) {
+            return certificatePem;
+        }
+        return toPem(readLeafCertificate(certificatePem.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    private X509Certificate readLeafCertificate(byte[] content) {
+        try {
             CertificateFactory factory = CertificateFactory.getInstance("X.509");
             Collection<? extends Certificate> certs =
-                    factory.generateCertificates(new ByteArrayInputStream(file.getBytes()));
+                    factory.generateCertificates(new ByteArrayInputStream(content));
             if (certs.isEmpty()) {
                 throw new BadRequestException("El archivo no contiene un certificado X.509 válido.");
             }
             return (X509Certificate) certs.iterator().next();
-        } catch (CertificateException | IOException e) {
+        } catch (CertificateException e) {
             throw new BadRequestException("No se pudo leer el certificado. Formatos soportados: PEM, CRT, CER, DER.");
         }
     }

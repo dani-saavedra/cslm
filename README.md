@@ -71,12 +71,14 @@ ubicación, si está definida) → ambiente; y aplicación → ambientes → cer
 invertida), también con su ubicación por aplicación.
 
 **Renovación de certificados** — Desde el detalle de un certificado, "Solicitar renovación" abre un
-`AssetRenewal`. Ahí, "Generar par de llaves y CSR" genera el par de llaves **en el navegador** (Web
-Crypto + `@peculiar/x509`) y arma el CSR con el Subject/SANs indicados; la llave privada nunca viaja
-a CSLM ni se guarda en ningún lugar — se ofrece para descarga una única vez. El CSR sí se guarda en
-el `AssetRenewal` (solo contiene la llave pública), así que puede volver a descargarse cuantas veces
-haga falta. Algoritmos disponibles: RSA 2048/4096, ECDSA P-256/P-384 y ML-DSA-44/65/87
-(post-cuántico, FIPS 204, donde el navegador lo soporte). Al subir el certificado ya firmado por la
+`AssetRenewal`. Ahí, "Generar par de llaves y CSR" genera el par de llaves **en el navegador**
+(`jsrsasign`, una implementación en JS puro — no usa la Web Crypto API nativa del navegador, para
+que funcione también sobre HTTP en un host distinto de `localhost`, no solo en contextos seguros) y
+arma el CSR con el Subject/SANs indicados; la llave privada nunca viaja a CSLM ni se guarda en
+ningún lugar — se ofrece para descarga una única vez. El CSR sí se guarda en el `AssetRenewal` (solo
+contiene la llave pública), así que puede volver a descargarse cuantas veces haga falta. Algoritmos
+disponibles: RSA 2048/4096 y ECDSA P-256/P-384 (no incluye ML-DSA/post-cuántico: no existe todavía
+una implementación en JS puro). Al subir el certificado ya firmado por la
 CA, `CsrService` valida con BouncyCastle que su llave pública coincide exactamente con la del CSR
 guardado antes de aceptarlo; si coincide, crea el certificado nuevo heredando ambiente, equipo, tipo
 y aplicaciones del que reemplaza, y completa la renovación marcándolo como `REPLACED` — el mismo
@@ -102,7 +104,8 @@ docker compose up --build
 - MailHog (ver los correos que manda el job de notificaciones / el botón de prueba): http://localhost:8025
 - MySQL: localhost:3306 (`cslm` / `cslm` por defecto)
 
-Usuarios de ejemplo (sembrados por Flyway):
+Usuarios de ejemplo (sembrados por Flyway mientras `CSLM_DEMO_DATA_ENABLED=true`, el valor por
+defecto — ver [Seguridad en producción](#seguridad-en-producción)):
 
 | Usuario  | Contraseña   | Rol      |
 |----------|--------------|----------|
@@ -180,6 +183,22 @@ login (con y sin SSO de Google) y la de callback de OAuth2, con Vitest + Testing
 Ver `.env.example` para la lista completa (credenciales de base de datos, SMTP, secreto/expiración
 del JWT, orígenes permitidos por CORS, cron de notificaciones). Nada sensible está escrito en el
 código ni en las imágenes.
+
+## Seguridad en producción
+
+Este `docker-compose.yml` es para correr todo localmente sin infraestructura externa (cumple
+CLAUDE.md §26), así que deja afuera un par de cosas que sí hacen falta antes de exponer una
+instancia real — quedaron documentadas como hallazgos en la auditoría de seguridad
+(`docs/auditoria-seguridad/`) y su plan de remediación:
+
+- **TLS.** `frontend/nginx.conf` sirve HTTP (puerto 80) y reenvía `/api/` al backend también por
+  HTTP — correcto para loopback local, pero credenciales y tokens viajarían en claro si esto se
+  expone tal cual. Terminar TLS en el punto de entrada (reverse proxy, load balancer o ingress)
+  antes de cualquier tráfico que no sea loopback, y habilitar HSTS una vez ahí.
+- **Datos de demo.** `CSLM_DEMO_DATA_ENABLED=false` antes de cargar datos reales — ver
+  [Variables de entorno](#variables-de-entorno) y H-02 en el informe de auditoría.
+- **JWT_SECRET.** Configurarlo explícitamente (no dejarlo vacío) en cualquier despliegue con más
+  de una réplica del backend — ver H-01.
 
 ## Single sign-on con Google (opcional)
 

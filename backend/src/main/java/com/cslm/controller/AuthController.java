@@ -3,6 +3,7 @@ package com.cslm.controller;
 import com.cslm.dto.AuthDtos.AuthConfigResponse;
 import com.cslm.dto.AuthDtos.LoginRequest;
 import com.cslm.dto.AuthDtos.LoginResponse;
+import com.cslm.config.DemoDataProperties;
 import com.cslm.security.GoogleSsoProperties;
 import com.cslm.service.AuthService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
@@ -17,6 +18,7 @@ public class AuthController {
 
     private final AuthService authService;
     private final GoogleSsoProperties googleSsoProperties;
+    private final DemoDataProperties demoDataProperties;
 
     @PostMapping("/login")
     @SecurityRequirements
@@ -27,6 +29,6 @@ public class AuthController {
     @GetMapping("/config")
     @SecurityRequirements
     public AuthConfigResponse config() {
-        return new AuthConfigResponse(googleSsoProperties.isEnabled());
+        return new AuthConfigResponse(googleSsoProperties.isEnabled(), demoDataProperties.isEnabled());
     }
 }

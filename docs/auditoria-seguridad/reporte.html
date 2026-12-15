@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>CSLM — Reporte de Auditoría de Seguridad</title>
+<style>
+  @page {
+    size: A4;
+    margin: 2.2cm 1.8cm 2.2cm 1.8cm;
+    @bottom-center {
+      content: "CSLM — Reporte de Auditoría de Seguridad  |  Página " counter(page) " de " counter(pages);
+      font-size: 8.5pt;
+      color: #888;
+    }
+  }
+  @page cover {
+    margin: 0;
+    @bottom-center { content: none; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 10.3pt;
+    line-height: 1.5;
+    color: #1d2327;
+  }
+  h1, h2, h3, h4 { font-family: "Helvetica Neue", Arial, sans-serif; color: #111; }
+  .cover {
+    page: cover;
+    page-break-after: always;
+    height: 29.7cm;
+    width: 21cm;
+    background: linear-gradient(160deg, #b3261e 0%, #7a1812 60%, #3c0c09 100%);
+    color: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 2.6cm 2cm;
+  }
+  .cover .tag {
+    font-size: 11pt;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+  .cover h1 {
+    color: white;
+    font-size: 34pt;
+    margin: 0.6cm 0 0.2cm 0;
+    line-height: 1.15;
+  }
+  .cover h2 {
+    color: #ffd9d4;
+    font-weight: 400;
+    font-size: 15pt;
+    margin: 0 0 1cm 0;
+  }
+  .cover .meta {
+    font-size: 10pt;
+    opacity: 0.9;
+    line-height: 1.9;
+  }
+  .cover .meta b { color: white; }
+  .cover .badge-row { display: flex; gap: 10px; margin-top: 0.8cm; }
+  .cover .badge {
+    border: 1px solid rgba(255,255,255,0.5);
+    border-radius: 3px;
+    padding: 4px 10px;
+    font-size: 9pt;
+  }
+  .confidential {
+    font-size: 8.5pt;
+    opacity: 0.75;
+    border-top: 1px solid rgba(255,255,255,0.3);
+    padding-top: 0.4cm;
+  }
+
+  section { page-break-before: always; }
+  section:first-of-type { page-break-before: avoid; }
+  .no-break { page-break-before: avoid; }
+
+  h1.section-title {
+    font-size: 18pt;
+    border-bottom: 3px solid #b3261e;
+    padding-bottom: 6px;
+    margin-bottom: 14px;
+  }
+  h2 { font-size: 13pt; margin-top: 22px; color: #7a1812; }
+  h3 { font-size: 11.3pt; margin-top: 16px; }
+
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 16px 0; font-size: 9.3pt; }
+  th, td { border: 1px solid #ddd; padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: #f3e9e8; color: #3c0c09; font-size: 9pt; }
+  tr:nth-child(even) td { background: #fafafa; }
+
+  code, pre {
+    font-family: "SF Mono", "Consolas", "Menlo", monospace;
+    font-size: 8.4pt;
+  }
+  pre {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 10px 12px;
+    border-radius: 4px;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin: 8px 0;
+  }
+  .inline-code { background: #f0f0f0; padding: 1px 4px; border-radius: 3px; font-size: 90%; }
+
+  .sev { display: inline-block; padding: 2px 10px; border-radius: 3px; color: white; font-weight: 600; font-size: 9pt; letter-spacing: 0.5px; }
+  .sev-critica { background: #7a0d0d; }
+  .sev-alta { background: #c0392b; }
+  .sev-media { background: #d9822b; }
+  .sev-baja { background: #c9a227; color: #332900; }
+  .sev-info { background: #2f7a4f; }
+
+  .finding {
+    border: 1px solid #e3d3d1;
+    border-left: 5px solid #b3261e;
+    border-radius: 4px;
+    padding: 10px 14px;
+    margin: 14px 0 20px 0;
+    page-break-inside: avoid;
+  }
+  .finding.sev-border-alta { border-left-color: #c0392b; }
+  .finding.sev-border-media { border-left-color: #d9822b; }
+  .finding.sev-border-baja { border-left-color: #c9a227; }
+  .finding-header { display:flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .finding-id { font-size: 9pt; color: #777; font-family: monospace; }
+  .finding h3 { margin: 2px 0 8px 0; }
+  .field-label { font-weight: 700; color: #7a1812; font-size: 9.3pt; text-transform: uppercase; letter-spacing: 0.4px; margin-top: 10px; }
+
+  .positive {
+    border: 1px solid #cfe8d9;
+    border-left: 5px solid #2f7a4f;
+    border-radius: 4px;
+    padding: 10px 14px;
+    margin: 10px 0;
+    background: #f5fbf7;
+  }
+
+  .risk-bars { margin: 14px 0 20px 0; }
+  .risk-row { display: flex; align-items: center; margin-bottom: 7px; font-size: 9.5pt; }
+  .risk-row .label { width: 110px; flex-shrink: 0; }
+  .risk-row .bar-track { flex-grow: 1; background: #eee; border-radius: 3px; height: 16px; margin: 0 10px; overflow: hidden; }
+  .risk-row .bar-fill { height: 100%; border-radius: 3px; }
+  .risk-row .count { width: 24px; text-align: right; font-weight: 600; }
+
+  figure { margin: 14px 0; text-align: center; page-break-inside: avoid; }
+  figure img { max-width: 100%; border: 1px solid #ccc; border-radius: 4px; }
+  figcaption { font-size: 8.7pt; color: #666; margin-top: 5px; font-style: italic; }
+
+  .toc-list { list-style: none; padding-left: 0; }
+  .toc-list li { padding: 5px 0; border-bottom: 1px dotted #ccc; display:flex; justify-content: space-between; }
+
+  ul, ol { margin: 6px 0; padding-left: 22px; }
+  li { margin-bottom: 3px; }
+
+  .callout {
+    background: #fdf3f1;
+    border: 1px solid #f0d8d4;
+    border-radius: 4px;
+    padding: 10px 14px;
+    font-size: 9.6pt;
+    margin: 10px 0;
+  }
+  .small { font-size: 8.7pt; color: #666; }
+</style>
+</head>
+<body>
+
+<!-- ======================= COVER ======================= -->
+<div class="cover">
+  <div>
+    <div class="tag">Auditoría de Seguridad de Aplicaciones</div>
+    <h1>CSLM<br>Certificate &amp; Secret<br>Lifecycle Manager</h1>
+    <h2>Reporte Ejecutivo y Técnico de Auditoría de Seguridad</h2>
+    <div class="badge-row">
+      <div class="badge">Análisis Estático</div>
+      <div class="badge">Análisis Dinámico / Pentesting</div>
+      <div class="badge">OWASP WSTG</div>
+    </div>
+  </div>
+  <div>
+    <div class="meta">
+      <b>Aplicación evaluada:</b> CSLM (Certificate &amp; Secret Lifecycle Manager)<br>
+      <b>Versión / Commit:</b> rama <code style="color:#ffd9d4">master</code>, diciembre de 2026<br>
+      <b>Entorno evaluado:</b> despliegue local vía Docker Compose (réplica funcional del stack de producción)<br>
+      <b>Fecha de ejecución:</b> 9–10 de diciembre de 2026<br>
+      <b>Preparado por:</b> Daniel Saavedra Fonnegra — Auditoría de seguridad de aplicaciones (ejercicio académico)
+    </div>
+    <div class="confidential">
+      CONFIDENCIAL — Este documento contiene detalles de vulnerabilidades de seguridad de la aplicación CSLM.
+      Su distribución debe limitarse a las partes interesadas autorizadas. Preparado con fines académicos/evaluativos
+      sobre una aplicación propia, en un entorno de pruebas local sin exposición a terceros.
+    </div>
+  </div>
+</div>
+
+<!-- ======================= TABLA DE CONTENIDO ======================= -->
+<section>
+<h1 class="section-title">Tabla de contenido</h1>
+<ul class="toc-list">
+  <li><span>1. Resumen ejecutivo</span><span>3</span></li>
+  <li><span>2. Alcance, objetivos y metodología</span><span>4</span></li>
+  <li><span>3. Resumen de hallazgos</span><span>6</span></li>
+  <li><span>4. Hallazgos técnicos detallados</span><span>7</span></li>
+  <li><span>5. Controles de seguridad verificados (positivos)</span><span>16</span></li>
+  <li><span>6. Plan de remediación priorizado</span><span>17</span></li>
+  <li><span>7. Conclusión</span><span>18</span></li>
+  <li><span>Anexo A — Evidencia técnica ampliada</span><span>19</span></li>
+</ul>
+<p class="small">Nota: la numeración de páginas es aproximada y corresponde a la paginación generada en el documento final.</p>
+</section>
+
+<!-- ======================= 1. RESUMEN EJECUTIVO ======================= -->
+<section>
+<h1 class="section-title">1. Resumen ejecutivo</h1>
+
+<p>
+Entre el 9 y el 10 de diciembre de 2026 se realizó una auditoría de seguridad sobre <b>CSLM (Certificate &amp;
+Secret Lifecycle Manager)</b>, la aplicación empresarial que la organización utiliza para centralizar el
+inventario y el ciclo de vida de certificados digitales y secretos. El objetivo fue identificar, de forma
+proactiva y controlada, debilidades que un atacante real podría explotar antes de que la aplicación llegue
+a un entorno productivo expuesto.
+</p>
+
+<p>
+La evaluación combinó <b>revisión del código fuente</b> (análisis estático, tanto del backend en Java/Spring
+Boot como del frontend en React) con <b>pruebas de intrusión reales</b> ejecutadas contra una instancia en
+funcionamiento de la aplicación (análisis dinámico), replicando lo que haría un atacante con acceso a la
+red de la aplicación pero sin credenciales privilegiadas.
+</p>
+
+<h2>Hallazgo más crítico</h2>
+<div class="callout">
+<b>Se logró, en la práctica, iniciar sesión como administrador sin conocer ninguna contraseña.</b>
+La aplicación firma sus credenciales de acceso (tokens JWT) con una clave que, si no se cambia
+explícitamente al desplegar, queda fijada a un valor público y predecible incluido en el propio código
+fuente. Usando únicamente esa clave —visible para cualquiera con acceso al repositorio— se construyó
+manualmente un token válido con privilegios de administrador y se accedió sin restricciones al listado
+completo de usuarios del sistema. Esto equivale, en términos de negocio, a dejar la "llave maestra" de
+la aplicación impresa en la puerta de entrada.
+</div>
+
+<h2>Panorama general de riesgo</h2>
+<p>Se identificaron <b>13 hallazgos</b> de seguridad, distribuidos así por severidad:</p>
+
+<div class="risk-bars">
+  <div class="risk-row"><span class="label">Crítica</span><div class="bar-track"><div class="bar-fill" style="width:8%;background:#7a0d0d;"></div></div><span class="count">1</span></div>
+  <div class="risk-row"><span class="label">Alta</span><div class="bar-track"><div class="bar-fill" style="width:16%;background:#c0392b;"></div></div><span class="count">2</span></div>
+  <div class="risk-row"><span class="label">Media</span><div class="bar-track"><div class="bar-fill" style="width:31%;background:#d9822b;"></div></div><span class="count">4</span></div>
+  <div class="risk-row"><span class="label">Baja</span><div class="bar-track"><div class="bar-fill" style="width:46%;background:#c9a227;"></div></div><span class="count">6</span></div>
+</div>
+
+<p>
+Ninguno de los hallazgos involucra fuga de datos de clientes finales ni de valores reales de secretos
+(la aplicación, por diseño, nunca almacena el valor real de un secreto — solo su metadato — y la llave
+privada generada al renovar un certificado nunca abandona el navegador del usuario, lo cual se confirmó
+en esta auditoría). El riesgo identificado es, principalmente, de <b>control de acceso y configuración de
+despliegue</b>: la aplicación está bien diseñada en varios aspectos (consultas a base de datos protegidas
+contra inyección, bitácora de auditoría genuinamente inalterable, cifrado de contraseñas adecuado), pero
+conserva configuraciones de conveniencia para desarrollo que —de no corregirse antes de un despliegue
+real— anulan por completo esas protecciones.
+</p>
+
+<h2>Recomendación principal para la dirección</h2>
+<ol>
+  <li><b>No desplegar CSLM en un entorno accesible desde fuera de la red de pruebas</b> hasta remediar los
+  tres hallazgos de severidad Crítica/Alta descritos en este informe (clave de firma de sesión, credenciales
+  de demostración visibles y ausencia de bloqueo ante intentos repetidos de inicio de sesión).</li>
+  <li>Incorporar una validación automática ("fail-fast") que impida que la aplicación arranque si estas
+  configuraciones por defecto no han sido reemplazadas por valores únicos y secretos.</li>
+  <li>Programar una segunda revisión de verificación una vez aplicadas las correcciones, antes de cualquier
+  habilitación en producción.</li>
+</ol>
+
+<p>
+El resto de este documento detalla, para una audiencia técnica, cada hallazgo con su evidencia de
+ejecución, el vector de ataque concreto y la recomendación de remediación correspondiente.
+</p>
+</section>
+
+<!-- ======================= 2. ALCANCE Y METODOLOGÍA ======================= -->
+<section>
+<h1 class="section-title">2. Alcance, objetivos y metodología</h1>
+
+<h2>2.1 Objetivos</h2>
+<ul>
+  <li>Identificar vulnerabilidades explotables en el código fuente (análisis estático) y en el
+  comportamiento en tiempo de ejecución (análisis dinámico) de CSLM.</li>
+  <li>Verificar mediante explotación controlada (no solo teórica) el impacto real de los hallazgos más
+  relevantes.</li>
+  <li>Clasificar cada hallazgo según severidad y mapearlo a categorías reconocidas (OWASP Top 10 y OWASP
+  WSTG) para facilitar su priorización y seguimiento.</li>
+  <li>Entregar recomendaciones de remediación accionables, diferenciando lo urgente (bloqueante para
+  producción) de lo deseable (endurecimiento adicional).</li>
+</ul>
+
+<h2>2.2 Alcance</h2>
+<p><b>Dentro del alcance:</b></p>
+<ul>
+  <li>Backend REST (Java 21 / Spring Boot 3, módulo <code class="inline-code">backend/</code>): autenticación,
+  autorización, lógica de negocio, acceso a datos, configuración de seguridad HTTP.</li>
+  <li>Frontend SPA (React/TypeScript/Vite, módulo <code class="inline-code">frontend/</code>): manejo de
+  sesión, renderizado de datos de usuario, generación de llaves/CSR en el navegador.</li>
+  <li>Configuración de despliegue (<code class="inline-code">docker-compose.yml</code>, <code class="inline-code">nginx.conf</code>,
+  variables de entorno por defecto, migraciones Flyway con datos semilla).</li>
+  <li>Pruebas dinámicas ejecutadas contra una instancia real en ejecución (vía Docker Compose), con cuentas
+  de prueba para cada rol (<code class="inline-code">ADMIN</code>, <code class="inline-code">OPERATOR</code>,
+  <code class="inline-code">VIEWER</code>).</li>
+</ul>
+<p><b>Fuera del alcance:</b></p>
+<ul>
+  <li>Infraestructura de nube, red o sistema operativo subyacente de un eventual despliegue productivo real
+  (no existe tal despliegue; se evaluó el entorno de pruebas local).</li>
+  <li>Integraciones externas reales de Secret Manager/Vault, SSO de Google en modo productivo, o envío real
+  de correo (se evaluó su diseño e invocación, usando MailHog como receptor de pruebas).</li>
+  <li>Pruebas de denegación de servicio a gran escala o de agotamiento de recursos de infraestructura
+  (se señalan como hallazgo teórico cuando aplica, sin ejecutarlas de forma disruptiva).</li>
+  <li>Ingeniería social y seguridad física.</li>
+</ul>
+
+<h2>2.3 Metodología</h2>
+<p>
+La auditoría siguió el enfoque de la <b>OWASP Web Security Testing Guide (WSTG)</b> como marco de referencia
+principal, complementado con la clasificación de categorías del <b>OWASP Top 10</b>, en dos frentes
+combinados:
+</p>
+<h3>a) Análisis estático (SAST manual)</h3>
+<p>
+Revisión manual, archivo por archivo, de los puntos de control de seguridad del backend (configuración de
+Spring Security, filtros de autenticación/autorización, manejo de JWT, consultas a base de datos, manejo
+de errores, configuración de CORS/CSRF, exposición de endpoints de administración/Actuator) y del frontend
+(almacenamiento de sesión, puntos de renderizado dinámico, dependencias de terceros). Se complementó con
+<code class="inline-code">npm audit</code> para la cadena de dependencias del frontend y con inspección de
+las versiones fijadas en <code class="inline-code">build.gradle</code> para el backend.
+</p>
+<h3>b) Análisis dinámico (DAST / pruebas de intrusión manuales)</h3>
+<p>
+Con la aplicación completa en ejecución (MySQL, backend, frontend, MailHog, vía Docker Compose), se
+realizaron pruebas de caja gris: se usaron las cuentas de demostración documentadas por la propia
+aplicación para cada rol, y a partir de ahí se intentó <b>elevar privilegios, eludir controles de acceso,
+forjar credenciales e inyectar código</b>, siguiendo (entre otras) las categorías WSTG:
+</p>
+<ul>
+  <li><b>WSTG-ATHN</b> (Authentication Testing): fuerza bruta, credenciales por defecto, forjado de tokens.</li>
+  <li><b>WSTG-ATHZ</b> (Authorization Testing): control de acceso por rol, IDOR horizontal entre equipos.</li>
+  <li><b>WSTG-SESS</b> (Session Management Testing): estructura y validación del JWT, exposición del token.</li>
+  <li><b>WSTG-INPV</b> (Input Validation Testing): inyección SQL, Cross-Site Scripting (XSS).</li>
+  <li><b>WSTG-CONF</b> (Configuration and Deployment Management Testing): CORS, cabeceras HTTP, exposición
+  de Swagger/Actuator.</li>
+  <li><b>WSTG-ERRH</b> (Error Handling): fuga de información en mensajes de error.</li>
+</ul>
+
+<h3>2.4 Herramientas utilizadas</h3>
+<table>
+<tr><th>Herramienta</th><th>Uso en esta auditoría</th></tr>
+<tr><td><code class="inline-code">curl</code></td><td>Ejecución manual de peticiones HTTP para todas las pruebas de API: autenticación, control de acceso, CORS, inyección, fuerza bruta.</td></tr>
+<tr><td>Python 3 (script ad-hoc)</td><td>Construcción manual de un JWT HS512 firmado con la clave por defecto, para demostrar el forjado de tokens sin login previo.</td></tr>
+<tr><td>Docker / Docker Compose</td><td>Despliegue local del stack completo (MySQL 8, backend Spring Boot, frontend Nginx, MailHog) como objetivo de pruebas.</td></tr>
+<tr><td>Automatización de navegador (Chrome)</td><td>Verificación visual de renderizado seguro ante XSS, captura de evidencia de exposición de credenciales en la UI y de Swagger UI público.</td></tr>
+<tr><td><code class="inline-code">npm audit</code></td><td>Identificación de vulnerabilidades conocidas (CVE) en dependencias de terceros del frontend.</td></tr>
+<tr><td>Revisión manual de código + <code class="inline-code">grep</code></td><td>Localización de anotaciones de seguridad, consultas a base de datos, manejo de secretos y puntos de renderizado dinámico.</td></tr>
+<tr><td>OpenAPI / Swagger</td><td>Enumeración completa de la superficie de la API expuesta por la aplicación.</td></tr>
+</table>
+
+<h3>2.5 Supuestos y limitaciones</h3>
+<ul>
+  <li>Las pruebas se ejecutaron contra el entorno local de desarrollo definido en
+  <code class="inline-code">docker-compose.yml</code>, con los datos de ejemplo incluidos en el proyecto —
+  no existe un entorno productivo real de CSLM al momento de esta auditoría.</li>
+  <li>Se asumió un atacante con capacidad de alcanzar la red donde corre la aplicación (o, para el escenario
+  más crítico, simplemente con acceso al código fuente público del proyecto) pero sin credenciales válidas
+  al inicio de la prueba.</li>
+  <li>No se realizaron pruebas de fuerza bruta exhaustivas (solo una muestra de 10 intentos) ni ataques de
+  denegación de servicio reales, para no afectar la disponibilidad del entorno de pruebas; su viabilidad se
+  confirma con una muestra representativa y se documenta como hallazgo.</li>
+</ul>
+</section>
+
+<!-- ======================= 3. RESUMEN DE HALLAZGOS ======================= -->
+<section>
+<h1 class="section-title">3. Resumen de hallazgos</h1>
+<table>
+<tr><th>ID</th><th>Hallazgo</th><th>Severidad</th><th>Categoría OWASP / WSTG</th></tr>
+<tr><td>CSLM-01</td><td>Clave de firma JWT por defecto, pública y predecible — bypass total de autenticación</td><td><span class="sev sev-critica">CRÍTICA</span></td><td>A02:2021, A07:2021 / WSTG-SESS-06</td></tr>
+<tr><td>CSLM-02</td><td>Credenciales de demostración predecibles, mostradas en la propia pantalla de login</td><td><span class="sev sev-alta">ALTA</span></td><td>A07:2021 / WSTG-ATHN-02</td></tr>
+<tr><td>CSLM-03</td><td>Sin límite de intentos de login (fuerza bruta no mitigada)</td><td><span class="sev sev-alta">ALTA</span></td><td>A07:2021 / WSTG-ATHN-03</td></tr>
+<tr><td>CSLM-04</td><td>CORS inseguro: origen reflejado de forma comodín + credenciales habilitadas</td><td><span class="sev sev-media">MEDIA</span></td><td>A05:2021 / WSTG-CONF-07</td></tr>
+<tr><td>CSLM-05</td><td>Falta de control de acceso por equipo en lecturas (IDOR horizontal)</td><td><span class="sev sev-media">MEDIA</span></td><td>A01:2021 / WSTG-ATHZ-04</td></tr>
+<tr><td>CSLM-06</td><td>Swagger UI y especificación OpenAPI públicamente accesibles sin autenticación</td><td><span class="sev sev-media">MEDIA</span></td><td>A05:2021 / WSTG-CONF-02</td></tr>
+<tr><td>CSLM-07</td><td>Token de sesión en <code class="inline-code">localStorage</code> + control de roles solo en cliente</td><td><span class="sev sev-media">MEDIA</span></td><td>A07:2021 / WSTG-ATHZ, WSTG-SESS</td></tr>
+<tr><td>CSLM-08</td><td>Cabeceras de seguridad HTTP ausentes en el sitio estático (Nginx)</td><td><span class="sev sev-baja">BAJA-MEDIA</span></td><td>A05:2021 / WSTG-CONF-08</td></tr>
+<tr><td>CSLM-09</td><td>El manejador de errores genérico filtra mensajes internos</td><td><span class="sev sev-baja">BAJA-MEDIA</span></td><td>A09:2021 / WSTG-ERRH-01</td></tr>
+<tr><td>CSLM-10</td><td>Política de contraseñas débil para usuarios creados por administración</td><td><span class="sev sev-baja">BAJA</span></td><td>A07:2021 / WSTG-ATHN-07</td></tr>
+<tr><td>CSLM-11</td><td>Entrega del JWT por parámetro de URL en el flujo de SSO de Google (opcional)</td><td><span class="sev sev-baja">BAJA</span></td><td>A02:2021 / WSTG-SESS</td></tr>
+<tr><td>CSLM-12</td><td>Dependencias desactualizadas / con CVE conocidos (backend y frontend)</td><td><span class="sev sev-baja">BAJA</span></td><td>A06:2021</td></tr>
+<tr><td>CSLM-13</td><td>Validación insuficiente del archivo en la importación masiva de certificados</td><td><span class="sev sev-baja">BAJA</span></td><td>A04:2021 / WSTG-BUSL-08</td></tr>
+</table>
+</section>
+
+<!-- ======================= 4. HALLAZGOS DETALLADOS ======================= -->
+<section>
+<h1 class="section-title">4. Hallazgos técnicos detallados</h1>
+
+<!-- CSLM-01 -->
+<div class="finding">
+<div class="finding-header">
+  <span class="finding-id">CSLM-01</span>
+  <span class="sev sev-critica">CRÍTICA</span>
+</div>
+<h3>Clave de firma JWT por defecto, pública y predecible — bypass total de autenticación</h3>
+
+<p class="field-label">Descripción</p>
+<p>
+CSLM firma sus tokens de sesión (JWT, algoritmo HS512) usando una clave configurada mediante la variable de
+entorno <code class="inline-code">JWT_SECRET</code>. Tanto <code class="inline-code">docker-compose.yml</code>
+como <code class="inline-code">backend/src/main/resources/application.yml</code> definen un valor por
+defecto si esa variable no se establece explícitamente:
+<code class="inline-code">change-this-super-secret-key-for-cslm-please-override-in-prod-0123456789</code>.
+Este valor queda público en el repositorio de código fuente. El archivo <code class="inline-code">.env</code>
+local del entorno auditado, pensado para sobreescribir ese valor, lo deja sin cambiar. Como el algoritmo
+(HS512) es simétrico, <b>cualquiera que conozca esta cadena puede firmar, él mismo, un JWT válido para
+cualquier usuario y cualquier rol</b>, sin necesidad de conocer ninguna contraseña ni de haber iniciado
+sesión jamás.
+</p>
+
+<p class="field-label">Evidencia de explotación</p>
+<p>Se construyó manualmente (sin llamar nunca a <code class="inline-code">/api/auth/login</code>) un JWT
+válido para el usuario <code class="inline-code">admin</code> con rol <code class="inline-code">ADMIN</code>,
+firmado con la clave por defecto:</p>
+<pre># Construcción del token con Python (HMAC-SHA512 + base64url), usando únicamente
+# la clave por defecto pública, sin conocer ninguna contraseña:
+secret = "change-this-super-secret-key-for-cslm-please-override-in-prod-0123456789"
+header  = {"alg": "HS512"}
+payload = {"sub": "admin", "roles": ["ADMIN"], "tv": 0, "iat": ..., "exp": ...}
+# firma HMAC-SHA512(secret, "header.payload") -> token forjado
+
+TOKEN_FORJADO="eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJhZG1pbiIsInJvbGVzIjpbIkFETU
+lOIl0sInR2IjowLCJpYXQiOjE3OTY4NjcwOTEsImV4cCI6MTc5Njg3MDY5MX0.-KYNyg7NOml5
+j2k6oPlZDXrIriYOn46nXjoX33nFdIsAXY0BZHm87PPPOzu_DORPMYeZ96ENSVNQ7SRlb6u_yA
+
+$ curl -H "Authorization: Bearer $TOKEN_FORJADO" http://localhost:8080/api/admin/users
+HTTP/1.1 200
+[{"id":1,"username":"admin","email":"admin@cslm.example.com","roles":["ADMIN"],
+  "team":{"id":4,"name":"Platform Security", ...}},
+ {"id":2,"username":"operator", ... "roles":["OPERATOR"] ...},
+ {"id":3,"username":"viewer",   ... "roles":["VIEWER"]   ...}]</pre>
+
+<p>
+La petición, realizada con un token generado de forma totalmente independiente a la aplicación, fue aceptada
+como una sesión de administrador legítima y devolvió el listado completo de usuarios del sistema (incluyendo
+correo y equipo asignado de cada uno).
+</p>
+
+<p class="field-label">Vector de ataque</p>
+<p>
+Un atacante que acceda al repositorio de código (público o filtrado), o que simplemente conozca este patrón
+documentado de "secreto por defecto" de aplicaciones Spring Boot, puede: (1) generar un JWT con
+<code class="inline-code">roles: ["ADMIN"]</code> para cualquier nombre de usuario; (2) usarlo directamente
+contra cualquier instancia de CSLM desplegada que no haya sobreescrito <code class="inline-code">JWT_SECRET</code>;
+(3) obtener control administrativo total — lectura y escritura de certificados, secretos (metadatos),
+usuarios y configuración — sin dejar rastro de un intento de login fallido, ya que nunca se invoca el
+endpoint de autenticación.
+</p>
+
+<p class="field-label">Severidad y justificación</p>
+<p><span class="sev sev-critica">CRÍTICA</span> — CVSS v3.1 aproximado 9.8 (Crítico). Compromiso total de
+confidencialidad, integridad y disponibilidad, explotable sin autenticación previa, con baja complejidad y
+evidencia de explotación exitosa en esta misma auditoría.</p>
+
+<p class="field-label">Recomendación</p>
+<ul>
+  <li>Generar un secreto aleatorio de al menos 256 bits por entorno (por ejemplo, mediante un gestor de
+  secretos/Vault) y nunca reutilizar el valor de ejemplo del repositorio.</li>
+  <li>Hacer que la aplicación <b>rechace arrancar</b> (fail-fast) si detecta que <code class="inline-code">JWT_SECRET</code>
+  coincide con el valor por defecto fuera de un perfil explícito de desarrollo local.</li>
+  <li>Rotar la clave de firma de inmediato y considerar invalidar todas las sesiones activas tras el cambio.</li>
+</ul>
+</div>
+
+<!-- CSLM-02 -->
+<div class="finding sev-border-alta">
+<div class="finding-header">
+  <span class="finding-id">CSLM-02</span>
+  <span class="sev sev-alta">ALTA</span>
+</div>
+<h3>Credenciales de demostración predecibles, mostradas en la propia pantalla de login</h3>
+
+<p class="field-label">Descripción</p>
+<p>
+La migración <code class="inline-code">V2__seed_data.sql</code> crea tres cuentas en cualquier instalación
+de CSLM (<code class="inline-code">admin</code>, <code class="inline-code">operator</code>,
+<code class="inline-code">viewer</code>) con contraseñas que siguen el patrón documentado
+<code class="inline-code">&lt;Rol&gt;123!</code> (por ejemplo, <code class="inline-code">Admin123!</code>).
+Más aún, la propia pantalla de login del frontend <b>muestra estas credenciales en texto plano</b> a
+cualquier visitante no autenticado, como ayuda para pruebas.
+</p>
+
+<p class="field-label">Evidencia</p>
+<figure>
+  <img src="figures/login-demo-credentials.jpg" alt="Pantalla de login mostrando credenciales de prueba">
+  <figcaption>Figura 1 — La pantalla de login pública de CSLM muestra "Usuarios de prueba: admin / Admin123!,
+  operator / Operator123!, viewer / Viewer123!" sin requerir ninguna autenticación previa.</figcaption>
+</figure>
+<pre>$ curl -s -X POST http://localhost:8080/api/auth/login -H "Content-Type: application/json" \
+     -d '{"username":"admin","password":"Admin123!"}'
+HTTP/1.1 200
+{"token":"eyJhbGciOiJIUzUxMiJ9...", "username":"admin", "roles":["ADMIN"], ...}</pre>
+
+<p class="field-label">Vector de ataque</p>
+<p>
+Cualquier persona que acceda a la URL pública de un despliegue de CSLM —sin necesidad de inspeccionar el
+código ni la base de datos— obtiene directamente usuario y contraseña de una cuenta ADMIN válida desde la
+propia interfaz. Esto es independiente del hallazgo CSLM-01 y constituye una segunda vía, igualmente
+trivial, de obtener acceso administrativo total si el texto de ayuda no se retira antes de un despliegue
+real.
+</p>
+
+<p class="field-label">Severidad y justificación</p>
+<p><span class="sev sev-alta">ALTA</span> — explotación inmediata, sin herramientas, visible en la interfaz
+pública; se califica Alta y no Crítica porque requiere que el operador no haya deshabilitado/purgado los
+datos de ejemplo, lo cual es una práctica de despliegue esperable mitigarla, a diferencia de CSLM-01 que es
+puramente una omisión de configuración.</p>
+
+<p class="field-label">Recomendación</p>
+<ul>
+  <li>Eliminar el texto de ayuda con credenciales de la pantalla de login en cualquier build que no sea
+  explícitamente de demostración interna.</li>
+  <li>Excluir la migración <code class="inline-code">V2__seed_data.sql</code> (o cambiar las contraseñas
+  generadas) antes de cualquier entorno accesible fuera de un laboratorio de pruebas.</li>
+  <li>Forzar cambio de contraseña en el primer inicio de sesión de cuentas sembradas.</li>
+</ul>
+</div>
+
+<!-- CSLM-03 -->
+<div class="finding sev-border-alta">
+<div class="finding-header">
+  <span class="finding-id">CSLM-03</span>
+  <span class="sev sev-alta">ALTA</span>
+</div>
+<h3>Ausencia de límite de intentos de inicio de sesión (fuerza bruta no mitigada)</h3>
+
+<p class="field-label">Descripción</p>
+<p>
+El endpoint <code class="inline-code">POST /api/auth/login</code> es de acceso público
+(<code class="inline-code">permitAll()</code> en <code class="inline-code">SecurityConfig</code>) y no
+implementa ningún mecanismo de limitación de tasa, retraso progresivo o bloqueo de cuenta tras intentos
+fallidos repetidos.
+</p>
+
+<p class="field-label">Evidencia</p>
+<pre>$ for i in $(seq 1 10); do
+    curl -s -o /dev/null -w "intento $i -> %{http_code}\n" \
+      -X POST http://localhost:8080/api/auth/login -H "Content-Type: application/json" \
+      -d "{\"username\":\"admin\",\"password\":\"wrongpass$i\"}"
+  done
+intento 1 -> 401
+intento 2 -> 401
+...
+intento 10 -> 401
+# Las 10 peticiones se completaron en ~1 segundo, sin retraso ni bloqueo.</pre>
+
+<p class="field-label">Vector de ataque</p>
+<p>
+Combinado con nombres de usuario predecibles y conocidos públicamente (<code class="inline-code">admin</code>,
+<code class="inline-code">operator</code>, <code class="inline-code">viewer</code>, ver CSLM-02), un
+atacante puede ejecutar un ataque de fuerza bruta o de diccionario a alta velocidad contra cualquier cuenta,
+sin que la aplicación oponga resistencia alguna más allá del tiempo de respuesta natural del servidor.
+</p>
+
+<p class="field-label">Severidad y justificación</p>
+<p><span class="sev sev-alta">ALTA</span> — CVSS v3.1 aproximado 7.5. No requiere autenticación previa;
+el impacto depende de la fortaleza de la contraseña real en uso, pero la ausencia total de control
+incrementa sustancialmente el riesgo cuando se combina con CSLM-02.</p>
+
+<p class="field-label">Recomendación</p>
+<ul>
+  <li>Implementar bloqueo temporal de cuenta o <i>backoff</i> progresivo tras varios intentos fallidos
+  (por ejemplo, con Bucket4j o un contador en Redis/BD).</li>
+  <li>Registrar y alertar sobre ráfagas de intentos fallidos desde la misma IP o contra la misma cuenta.</li>
+  <li>Considerar CAPTCHA o segundo factor tras un umbral de fallos.</li>
+</ul>
+</div>
+
+<!-- CSLM-04 -->
+<div class="finding sev-border-media">
+<div class="finding-header">
+  <span class="finding-id">CSLM-04</span>
+  <span class="sev sev-media">MEDIA</span>
+</div>
+<h3>CORS inseguro: origen reflejado de forma comodín + credenciales habilitadas</h3>
+
+<p class="field-label">Descripción</p>
+<p>
+La configuración de CORS del backend (<code class="inline-code">SecurityConfig.java</code>) usa
+<code class="inline-code">setAllowedOriginPatterns(List.of("*"))</code> junto con
+<code class="inline-code">setAllowCredentials(true)</code>. Esto hace que el servidor refleje
+<b>cualquier</b> origen que envíe el navegador como permitido, mientras permite credenciales en la
+respuesta. El propio comentario del código lo señala explícitamente como un atajo de prueba de concepto
+pendiente de revisar.
+</p>
+
+<p class="field-label">Evidencia</p>
+<pre>$ curl -s -D - -X OPTIONS http://localhost:8080/api/certificates \
+    -H "Origin: https://evil-attacker.example" \
+    -H "Access-Control-Request-Method: GET" \
+    -H "Access-Control-Request-Headers: authorization"
+
+HTTP/1.1 200
+Access-Control-Allow-Origin: https://evil-attacker.example
+Access-Control-Allow-Methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+Access-Control-Allow-Headers: authorization
+Access-Control-Allow-Credentials: true</pre>
+<p>El servidor aceptó y reflejó un origen manifiestamente no perteneciente a la organización.</p>
+
+<p class="field-label">Vector de ataque</p>
+<p>
+El riesgo práctico actual es acotado porque CSLM transmite su token como cabecera
+<code class="inline-code">Authorization: Bearer</code> (no como cookie), lo que impide que un sitio malicioso
+la adjunte automáticamente a una petición cruzada sin tener ya el token. Sin embargo, esta configuración (a)
+es una mala práctica que elimina una capa de defensa, y (b) se vuelve crítica de inmediato si en el futuro
+se introduce cualquier mecanismo basado en cookies de sesión, o si existe una vulnerabilidad de XSS que
+permita leer el token y luego usarlo desde un origen arbitrario sin restricción.
+</p>
+
+<p class="field-label">Severidad y justificación</p>
+<p><span class="sev sev-media">MEDIA</span> — explotabilidad directa limitada hoy por el esquema de
+autenticación basado en cabecera, pero configuración claramente insegura y reconocida como pendiente por
+el propio equipo de desarrollo.</p>
+
+<p class="field-label">Recomendación</p>
+<ul>
+  <li>Reemplazar el comodín por una lista explícita de orígenes permitidos (dominio(s) real(es) del
+  frontend).</li>
+  <li>Si no es estrictamente necesario, deshabilitar <code class="inline-code">allowCredentials</code>.</li>
+</ul>
+</div>
+
+<!-- CSLM-05 -->
+<div class="finding sev-border-media">
+<div class="finding-header">
+  <span class="finding-id">CSLM-05</span>
+  <span class="sev sev-media">MEDIA</span>
+</div>
+<h3>Falta de control de acceso por equipo en operaciones de lectura (IDOR horizontal)</h3>
+
+<p class="field-label">Descripción</p>
+<p>
+CSLM organiza certificados, secretos y aplicaciones por equipo responsable. Las operaciones de
+<b>escritura</b> (crear/editar/eliminar) sí verifican correctamente que el usuario pertenezca al equipo
+dueño del activo. Sin embargo, las operaciones de <b>lectura</b> no aplican ese mismo filtro: cualquier
+usuario autenticado, independientemente de su equipo o rol, puede leer certificados, secretos (metadatos) y
+equipos ajenos por listado o por identificador directo.
+</p>
+
+<p class="field-label">Evidencia</p>
+<pre># Token legítimo del usuario "operator" (equipo "Core Banking", id=1)
+$ curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer $OPERATOR_TOKEN" \
+    http://localhost:8080/api/teams/4           # equipo ajeno: "Platform Security"
+200
+
+$ curl -s -H "Authorization: Bearer $OPERATOR_TOKEN" http://localhost:8080/api/teams/4
+{"id":4,"name":"Platform Security","description":"Central PKI and secrets management team", ...}
+
+# En cambio, la escritura sobre el mismo recurso SÍ está correctamente bloqueada:
+$ curl -s -o /dev/null -w "%{http_code}\n" -X PUT -H "Authorization: Bearer $OPERATOR_TOKEN" \
+    -d '{"name":"HACKED-BY-OPERATOR"}' http://localhost:8080/api/teams/4
+403</pre>
+
+<p class="field-label">Vector de ataque</p>
+<p>
+Un usuario de cualquier equipo (incluso rol VIEWER) puede enumerar certificados, secretos y equipos de
+<b>toda</b> la organización simplemente iterando identificadores, obteniendo visibilidad sobre activos y
+estructura organizacional de equipos a los que no debería tener acceso según el modelo de negocio descrito
+en los requisitos de CSLM ("mantener separación entre ambientes/equipos"). No se filtran valores reales de
+secretos (que nunca se almacenan), pero sí metadatos sensibles (nombres de activos, propietarios, correos
+de contacto, ubicaciones de despliegue).
+</p>
+
+<p class="field-label">Severidad y justificación</p>
+<p><span class="sev sev-media">MEDIA</span> — divulgación de información entre equipos dentro de la misma
+organización, sin comprometer secretos reales ni permitir modificación; el riesgo depende de qué tan
+sensible se considere la metadata entre unidades de negocio.</p>
+
+<p class="field-label">Recomendación</p>
+<ul>
+  <li>Decidir explícitamente el modelo deseado: si la lectura entre equipos debe permitirse (p. ej. para
+  roles VIEWER/AUDITOR corporativos) o restringirse por equipo como la escritura.</li>
+  <li>Si se restringe, aplicar el mismo chequeo de pertenencia a equipo (<code class="inline-code">assertCanModify</code>-like)
+  también en las rutas de lectura y listado.</li>
+</ul>
+</div>
+
+<!-- CSLM-06 -->
+<div class="finding sev-border-media">
+<div class="finding-header">
+  <span class="finding-id">CSLM-06</span>
+  <span class="sev sev-media">MEDIA</span>
+</div>
+<h3>Swagger UI y especificación OpenAPI públicamente accesibles sin autenticación</h3>
+
+<p class="field-label">Descripción</p>
+<p>
+Los endpoints <code class="inline-code">/v3/api-docs</code> y <code class="inline-code">/swagger-ui/index.html</code>
+responden <code class="inline-code">200 OK</code> sin ningún token de autenticación, exponiendo el mapa
+completo de la API (todas las rutas, verbos, esquemas de petición/respuesta) a cualquier visitante.
+</p>
+
+<p class="field-label">Evidencia</p>
+<figure>
+  <img src="figures/swagger-ui-public.jpg" alt="Swagger UI accesible públicamente">
+  <figcaption>Figura 2 — Documentación interactiva completa de la API, accesible sin iniciar sesión.</figcaption>
+</figure>
+<pre>$ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/v3/api-docs
+200
+$ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/swagger-ui/index.html
+200</pre>
+
+<p class="field-label">Vector de ataque</p>
+<p>
+Aunque documentar la API no es en sí mismo una vulnerabilidad, exponerla sin autenticación facilita de
+forma significativa el reconocimiento por parte de un atacante (mapea toda la superficie de ataque — rutas
+de administración incluidas — sin necesidad de ingeniería inversa del frontend), acelerando cualquiera de
+los demás ataques descritos en este informe.
+</p>
+
+<p class="field-label">Severidad y justificación</p>
+<p><span class="sev sev-media">MEDIA</span> — facilita el reconocimiento, no constituye por sí sola una
+vía de explotación directa.</p>
+
+<p class="field-label">Recomendación</p>
+<ul>
+  <li>Restringir <code class="inline-code">/v3/api-docs</code> y <code class="inline-code">/swagger-ui/**</code>
+  a roles ADMIN o deshabilitarlos por completo en el perfil de producción
+  (<code class="inline-code">springdoc.api-docs.enabled=false</code>).</li>
+</ul>
+</div>
+
+<!-- CSLM-07 -->
+<div class="finding sev-border-media">
+<div class="finding-header">
+  <span class="finding-id">CSLM-07</span>
+  <span class="sev sev-media">MEDIA</span>
+</div>
+<h3>Token de sesión en <code class="inline-code">localStorage</code> y control de roles solo en el cliente</h3>
+
+<p class="field-label">Descripción</p>
+<p>
+El frontend guarda el JWT en <code class="inline-code">localStorage</code>
+(<code class="inline-code">frontend/src/contexts/AuthContext.tsx</code>), accesible a cualquier script que
+se ejecute en la página. Adicionalmente, la visibilidad de botones/acciones por rol
+(<code class="inline-code">hasRole('ADMIN')</code>, etc.) se decide en el cliente a partir de un JWT
+decodificado <b>sin verificar su firma</b> en el navegador (por diseño, ya que la verificación real ocurre
+en el backend en cada petición).
+</p>
+
+<p class="field-label">Evidencia</p>
+<p>
+Revisión de código: <code class="inline-code">AuthContext.tsx</code> (claves
+<code class="inline-code">cslm_token</code>/<code class="inline-code">cslm_user</code> en
+<code class="inline-code">localStorage</code>) y <code class="inline-code">api/client.ts</code>
+(<code class="inline-code">decodeJwtPayload</code> sin verificación de firma, usado solo para decisiones de
+interfaz). No se encontró, en esta auditoría, ningún punto de inyección (XSS) que permita explotar esto hoy
+(ver hallazgo positivo en la sección 5), por lo que se documenta como reductor de la defensa en profundidad,
+no como una vulnerabilidad explotada.
+</p>
+
+<p class="field-label">Vector de ataque</p>
+<p>
+Si en el futuro se introdujera cualquier punto de XSS (nuevo campo de texto libre renderizado sin escape,
+una librería de terceros comprometida, etc.), el atacante podría robar el token completo directamente de
+<code class="inline-code">localStorage</code> y suplantar a la víctima, incluyendo cuentas ADMIN, durante
+la validez del token.
+</p>
+
+<p class="field-label">Severidad y justificación</p>
+<p><span class="sev sev-media">MEDIA</span> — riesgo latente/condicional, no un hallazgo explotado
+directamente; eleva el impacto de cualquier XSS futuro de Bajo a Crítico.</p>
+
+<p class="field-label">Recomendación</p>
+<ul>
+  <li>Evaluar migrar el token a una cookie <code class="inline-code">HttpOnly</code> +
+  <code class="inline-code">Secure</code> + <code class="inline-code">SameSite=Strict</code> cuando la
+  aplicación se sirva sobre HTTPS, re-habilitando protección CSRF si se hace ese cambio.</li>
+  <li>Mantener, en cualquier caso, cero puntos de renderizado sin escape (ver sección 5) como mitigación
+  principal mientras se use <code class="inline-code">localStorage</code>.</li>
+</ul>
+</div>
+
+<!-- CSLM-08 -->
+<div class="finding sev-border-baja">
+<div class="finding-header">
+  <span class="finding-id">CSLM-08</span>
+  <span class="sev sev-baja">BAJA-MEDIA</span>
+</div>
+<h3>Cabeceras de seguridad HTTP ausentes en el sitio estático (Nginx)</h3>
+
+<p class="field-label">Descripción</p>
+<p>
+El backend emite correctamente cabeceras de endurecimiento (<code class="inline-code">X-Frame-Options: DENY</code>,
+<code class="inline-code">X-Content-Type-Options: nosniff</code>) gracias a los valores por defecto de
+Spring Security. Sin embargo, el sitio estático servido por Nginx (el propio HTML/JS/CSS de la SPA) <b>no</b>
+incluye ninguna de estas cabeceras, ni <code class="inline-code">Content-Security-Policy</code>, ni
+<code class="inline-code">Referrer-Policy</code>; además expone la versión exacta de Nginx en la cabecera
+<code class="inline-code">Server</code>.
+</p>
+
+<p class="field-label">Evidencia</p>
+<pre>$ curl -sI http://localhost:8081/
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Content-Type: text/html
+# Sin X-Frame-Options, sin X-Content-Type-Options, sin Content-Security-Policy,
+# sin Referrer-Policy.</pre>
+
+<p class="field-label">Vector de ataque</p>
+<p>
+La ausencia de <code class="inline-code">X-Frame-Options</code>/<code class="inline-code">CSP frame-ancestors</code>
+en el documento principal de la SPA permite, en teoría, incrustar la aplicación en un
+<code class="inline-code">&lt;iframe&gt;</code> de un sitio malicioso (clickjacking) para inducir al
+usuario a interactuar sin saberlo con la interfaz real de CSLM. La versión de Nginx expuesta facilita
+identificar CVEs aplicables a esa versión específica.
+</p>
+
+<p class="field-label">Severidad y justificación</p>
+<p><span class="sev sev-baja">BAJA-MEDIA</span> — impacto acotado (requiere además inducir al usuario a
+interactuar con el iframe), pero de corrección trivial.</p>
+
+<p class="field-label">Recomendación</p>
+<ul>
+  <li>Añadir en <code class="inline-code">nginx.conf</code>: <code class="inline-code">X-Frame-Options: DENY</code>,
+  <code class="inline-code">X-Content-Type-Options: nosniff</code>, <code class="inline-code">Referrer-Policy: no-referrer</code>,
+  y una <code class="inline-code">Content-Security-Policy</code> (permitiendo <code class="inline-code">style-src 'unsafe-inline'</code>
+  para los estilos en tiempo de ejecución de MUI/Emotion).</li>
+  <li>Añadir <code class="inline-code">server_tokens off;</code> para no exponer la versión de Nginx.</li>
+</ul>
+</div>
+
+<!-- CSLM-09 -->
+<div class="finding sev-border-baja">
+<div class="finding-header">
+  <span class="finding-id">CSLM-09</span>
+  <span class="sev sev-baja">BAJA-MEDIA</span>
+</div>
+<h3>El manejador de errores genérico filtra mensajes internos</h3>
+
+<p class="field-label">Descripción</p>
+<p>
+<code class="inline-code">GlobalExceptionHandler.handleGeneric(Exception ex)</code> devuelve al cliente,
+para cualquier excepción no contemplada explícitamente, el texto
+<code class="inline-code">"Unexpected error: " + ex.getMessage()</code> con estado 500. Mensajes de
+Hibernate/JDBC o de librerías internas (como el de Jackson al rechazar un
+<code class="inline-code">Content-Type</code> no soportado, observado en pruebas) se filtran tal cual.
+</p>
+
+<p class="field-label">Evidencia</p>
+<pre>$ curl -s -X POST http://localhost:8080/api/certificates/import \
+    -H "Authorization: Bearer $TOKEN"
+HTTP/1.1 500
+{"error":"Unexpected error: Content-Type is not supported","timestamp":"...","status":500}</pre>
+
+<p class="field-label">Vector de ataque</p>
+<p>
+Un atacante puede usar deliberadamente peticiones malformadas para obtener mensajes de error internos que
+revelen detalles de implementación (nombres de columnas/restricciones de base de datos, rutas internas,
+nombres de librerías), útiles como insumo de reconocimiento para otros ataques.
+</p>
+
+<p class="field-label">Severidad y justificación</p>
+<p><span class="sev sev-baja">BAJA-MEDIA</span> — divulgación de información, sin credenciales ni datos
+sensibles expuestos directamente en los casos observados.</p>
+
+<p class="field-label">Recomendación</p>
+<ul>
+  <li>Sustituir el mensaje genérico por uno neutro para el cliente (p. ej. "Error interno, contacte a
+  soporte con el identificador X"), registrando el detalle real únicamente en el log del servidor
+  correlacionado por <code class="inline-code">X-Request-Id</code> (mecanismo que la aplicación ya
+  implementa y que facilita este cambio).</li>
+</ul>
+</div>
+
+<!-- CSLM-10 -->
+<div class="finding sev-border-baja">
+<div class="finding-header"><span class="finding-id">CSLM-10</span><span class="sev sev-baja">BAJA</span></div>
+<h3>Política de contraseñas débil para usuarios creados por administración</h3>
+<p class="field-label">Descripción</p>
+<p>Los DTOs de creación/edición de usuario (<code class="inline-code">UserDtos.CreateUserRequest</code>/
+<code class="inline-code">UpdateUserRequest</code>) solo exigen <code class="inline-code">@NotBlank</code>
+en el campo de contraseña, sin longitud mínima ni requisitos de complejidad.</p>
+<p class="field-label">Evidencia</p>
+<p>Revisión de código: <code class="inline-code">backend/src/main/java/com/cslm/dto/UserDtos.java</code>.
+Un administrador podría crear o actualizar una cuenta con una contraseña de un solo carácter sin que la
+validación lo impida.</p>
+<p class="field-label">Vector de ataque</p>
+<p>Facilita, en combinación con CSLM-03, ataques de fuerza bruta exitosos contra cuentas creadas con
+contraseñas débiles por descuido administrativo.</p>
+<p class="field-label">Severidad y justificación</p>
+<p><span class="sev sev-baja">BAJA</span> — requiere una decisión administrativa débil previa; no es
+explotable de forma autónoma por un atacante externo.</p>
+<p class="field-label">Recomendación</p>
+<ul><li>Añadir <code class="inline-code">@Size(min = 10)</code> y, si se desea, una validación de
+complejidad mínima a nivel de DTO/servicio.</li></ul>
+</div>
+
+<!-- CSLM-11 -->
+<div class="finding sev-border-baja">
+<div class="finding-header"><span class="finding-id">CSLM-11</span><span class="sev sev-baja">BAJA</span></div>
+<h3>Entrega del JWT por parámetro de URL en el flujo de SSO de Google (opcional)</h3>
+<p class="field-label">Descripción</p>
+<p>Cuando el SSO de Google está habilitado (deshabilitado por defecto), tras una autenticación exitosa el
+backend redirige al navegador a <code class="inline-code">{frontendBaseUrl}/oauth2/callback?token=&lt;JWT&gt;</code>
+(<code class="inline-code">GoogleOAuth2LoginSuccessHandler</code>), entregando el token de sesión como
+parámetro de la URL.</p>
+<p class="field-label">Vector de ataque</p>
+<p>Los tokens en la URL quedan expuestos en el historial del navegador, en logs de servidores proxy
+intermedios, y en la cabecera <code class="inline-code">Referer</code> de peticiones posteriores desde esa
+misma página, incrementando la superficie de filtración del token.</p>
+<p class="field-label">Severidad y justificación</p>
+<p><span class="sev sev-baja">BAJA</span> — solo aplica cuando SSO de Google está habilitado (apagado por
+defecto); ventana de exposición acotada.</p>
+<p class="field-label">Recomendación</p>
+<ul><li>Entregar el token mediante un mecanismo que no quede registrado en logs/historial (p. ej. un código
+de intercambio de un solo uso canjeado por POST desde el callback, en vez del JWT final directamente en la
+URL).</li></ul>
+</div>
+
+<!-- CSLM-12 -->
+<div class="finding sev-border-baja">
+<div class="finding-header"><span class="finding-id">CSLM-12</span><span class="sev sev-baja">BAJA</span></div>
+<h3>Dependencias desactualizadas / con CVE conocidos</h3>
+<p class="field-label">Descripción</p>
+<p>Spring Boot 3.3.4 y las demás dependencias del backend están fijadas a versiones de aproximadamente un
+año de antigüedad respecto a la fecha de esta auditoría; no se confirmó ningún CVE crítico sin parchear en
+las versiones exactas revisadas, pero se recomienda un escaneo automatizado (SCA) antes de cerrar este punto
+con certeza. En el frontend, <code class="inline-code">npm audit</code> reportó 9 avisos (2 críticos, 4
+altos, 3 moderados); de ellos, los de mayor severidad (<code class="inline-code">vitest</code>,
+<code class="inline-code">tinypool</code>, <code class="inline-code">vite</code>,
+<code class="inline-code">esbuild</code>) son herramientas de desarrollo/pruebas que <b>no</b> se incluyen
+en el paquete que llega al navegador del usuario final. La cadena
+<code class="inline-code">react-router</code>/<code class="inline-code">react-router-dom</code> sí se
+incluye en el build de producción y presenta un aviso de ReDoS y de redirección abierta.</p>
+<p class="field-label">Vector de ataque</p>
+<p>Explotación de vulnerabilidades conocidas y públicamente documentadas en componentes de terceros; el
+vector concreto varía por CVE (ReDoS puede usarse para degradar el rendimiento del enrutador en el
+navegador de la víctima con una URL manipulada).</p>
+<p class="field-label">Severidad y justificación</p>
+<p><span class="sev sev-baja">BAJA</span> — la mayoría de los avisos de severidad alta/crítica no llegan al
+artefacto desplegado; el único con impacto en producción (react-router) tiene exploit práctico limitado en
+la forma en que CSLM lo usa (rutas estáticas, sin redirecciones dinámicas basadas en entrada del usuario).</p>
+<p class="field-label">Recomendación</p>
+<ul>
+  <li>Actualizar <code class="inline-code">react-router-dom</code> a la rama 7.18.7+ (cambio de versión
+  mayor; requiere pase de regresión).</li>
+  <li>Incorporar un escaneo de dependencias (OWASP Dependency-Check / <code class="inline-code">npm audit</code>
+  / Dependabot) al pipeline de CI.</li>
+</ul>
+</div>
+
+<!-- CSLM-13 -->
+<div class="finding sev-border-baja">
+<div class="finding-header"><span class="finding-id">CSLM-13</span><span class="sev sev-baja">BAJA</span></div>
+<h3>Validación insuficiente del archivo en la importación masiva de certificados</h3>
+<p class="field-label">Descripción</p>
+<p>El endpoint <code class="inline-code">POST /api/certificates/import</code> (correctamente restringido
+a rol ADMIN) no valida el tipo/extensión del archivo ni sus "magic bytes" antes de pasarlo a Apache POI; se
+limita a capturar la excepción si el archivo no es un <code class="inline-code">.xlsx</code> válido. El
+límite de tamaño de petición (5&nbsp;MB) acota el tamaño comprimido de entrada, pero un archivo ZIP/XLSX
+con alta razón de compresión podría expandirse a un tamaño considerablemente mayor en memoria durante el
+análisis.</p>
+<p class="field-label">Vector de ataque</p>
+<p>Un administrador malicioso o engañado para subir una plantilla manipulada podría provocar un consumo
+elevado de memoria en el proceso de backend (degradación de servicio), aunque el radio de impacto está
+acotado por tratarse de una operación exclusiva de ADMIN y por usarse solo lectura de celdas simples (sin
+fórmulas/macros).</p>
+<p class="field-label">Severidad y justificación</p>
+<p><span class="sev sev-baja">BAJA</span> — superficie de ataque reducida a un rol ya privilegiado y
+confiable por diseño.</p>
+<p class="field-label">Recomendación</p>
+<ul><li>Añadir validación de "magic bytes" (firma ZIP/OOXML) antes de invocar a POI y, si es viable,
+procesar el archivo con límites de memoria/tiempo acotados (streaming en vez de carga completa en memoria).</li></ul>
+</div>
+
+</section>
+
+<!-- ======================= 5. CONTROLES POSITIVOS ======================= -->
+<section>
+<h1 class="section-title">5. Controles de seguridad verificados (hallazgos positivos)</h1>
+<p>
+Un reporte de auditoría equilibrado debe documentar también lo que funciona correctamente. A continuación
+se listan los controles de seguridad de CSLM verificados activamente durante esta auditoría y que
+resistieron los intentos de explotación:
+</p>
+
+<div class="positive">
+<b>Sin inyección SQL.</b> Toda la capa de persistencia usa JPQL parametrizado o métodos derivados de Spring
+Data; no existe ninguna consulta nativa ni concatenación de cadenas con entrada de usuario. Se intentó en
+vivo una inyección con payload <code class="inline-code">x'; DROP TABLE certificates; --</code> sobre el
+filtro de búsqueda: la tabla permaneció intacta (12 registros antes y después) y la consulta se trató como
+texto literal.
+</div>
+
+<div class="positive">
+<b>Sin Cross-Site Scripting (XSS).</b> No existe en todo el frontend ningún uso de
+<code class="inline-code">dangerouslySetInnerHTML</code>, <code class="inline-code">innerHTML</code> o
+<code class="inline-code">eval</code>; todo el contenido dinámico se renderiza mediante JSX, que escapa por
+defecto. Se verificó en vivo creando un certificado con el valor de "Observaciones" igual a
+<code class="inline-code">&lt;script&gt;document.title="XSS-FIRED"&lt;/script&gt;&lt;img src=x onerror=...&gt;</code>:
+el payload se mostró como texto plano, sin ejecutarse.
+<figure>
+  <img src="figures/xss-safe-render.jpg" alt="Payload XSS renderizado como texto, sin ejecutarse">
+  <figcaption>Figura 3 — El payload de prueba se muestra como texto literal en "Observaciones"; el título
+  de la pestaña del navegador permanece sin alterar, confirmando que el script no se ejecutó.</figcaption>
+</figure>
+</div>
+
+<div class="positive">
+<b>Bitácora de auditoría genuinamente inalterable.</b> La tabla <code class="inline-code">audit_log</code>
+está protegida en dos capas independientes: disparadores de base de datos que rechazan cualquier
+<code class="inline-code">UPDATE</code>/<code class="inline-code">DELETE</code> (incluso con las propias
+credenciales de la aplicación), y una revocación de privilegios a nivel de esquema que impide estructuralmente
+esas operaciones. A nivel de API, ningún endpoint —ni siquiera para rol ADMIN— expone una ruta de
+modificación o borrado de registros de auditoría.
+</div>
+
+<div class="positive">
+<b>Revocación de sesión en tiempo real.</b> Cada petición revalida, además de la firma y expiración del
+JWT, el estado <code class="inline-code">active</code> y la versión de token (<code class="inline-code">tv</code>)
+del usuario contra la base de datos — desactivar una cuenta o cambiar su rol invalida de inmediato
+cualquier token emitido previamente, sin esperar a su expiración natural.
+</div>
+
+<div class="positive">
+<b>Hashing de contraseñas adecuado.</b> Las contraseñas se almacenan con BCrypt (factor de costo 10), nunca
+en texto plano ni con algoritmos débiles (MD5/SHA1 sin sal).
+</div>
+
+<div class="positive">
+<b>Endpoints sensibles de administración (Actuator) correctamente protegidos.</b> Solo
+<code class="inline-code">/actuator/health</code> es público (y sin detalle de componentes); todos los
+demás —incluidos <code class="inline-code">env</code>, <code class="inline-code">heapdump</code>,
+<code class="inline-code">httptrace</code>, <code class="inline-code">metrics</code>— devuelven
+<code class="inline-code">403</code> sin un token ADMIN válido, verificado en vivo contra 10 rutas distintas.
+</div>
+
+<div class="positive">
+<b>Control de acceso por rol consistente en operaciones de escritura.</b> Se verificó en vivo que los roles
+VIEWER y OPERATOR reciben <code class="inline-code">403</code> al intentar crear certificados, acceder a
+gestión de usuarios, o modificar equipos/certificados ajenos a los que no tienen permiso — la única brecha
+identificada está en lecturas entre equipos (CSLM-05), no en las operaciones de modificación.
+</div>
+
+<div class="positive">
+<b>La llave privada generada en el navegador nunca viaja a CSLM.</b> El flujo de renovación de certificados
+genera el par de llaves y el CSR enteramente en el navegador del usuario (confirmado por revisión de código
+y por inspección de tráfico de red); la llave privada solo se ofrece para descarga local y en ningún momento
+se transmite al backend.
+</div>
+</section>
+
+<!-- ======================= 6. PLAN DE REMEDIACIÓN ======================= -->
+<section>
+<h1 class="section-title">6. Plan de remediación priorizado</h1>
+<table>
+<tr><th>Prioridad</th><th>Hallazgo(s)</th><th>Acción</th><th>Plazo sugerido</th></tr>
+<tr>
+  <td><span class="sev sev-critica">P0</span></td>
+  <td>CSLM-01, CSLM-02</td>
+  <td>Generar y aplicar un <code class="inline-code">JWT_SECRET</code> aleatorio único por entorno; retirar
+  o deshabilitar las credenciales/texto de ayuda de demostración; agregar verificación de arranque que
+  impida usar valores por defecto fuera de un perfil de desarrollo explícito.</td>
+  <td>Antes de cualquier despliegue fuera del laboratorio de pruebas (bloqueante)</td>
+</tr>
+<tr>
+  <td><span class="sev sev-alta">P1</span></td>
+  <td>CSLM-03</td>
+  <td>Implementar límite de intentos / bloqueo temporal en el login.</td>
+  <td>1–2 semanas</td>
+</tr>
+<tr>
+  <td><span class="sev sev-media">P2</span></td>
+  <td>CSLM-04, CSLM-05, CSLM-06</td>
+  <td>Restringir CORS a orígenes explícitos; decidir y aplicar el modelo de lectura entre equipos;
+  restringir Swagger/OpenAPI a ADMIN o deshabilitarlo en producción.</td>
+  <td>2–4 semanas</td>
+</tr>
+<tr>
+  <td><span class="sev sev-media">P2</span></td>
+  <td>CSLM-07, CSLM-08, CSLM-09</td>
+  <td>Agregar cabeceras de seguridad en Nginx; normalizar mensajes de error genéricos; evaluar migración de
+  token a cookie segura si se adopta HTTPS.</td>
+  <td>2–4 semanas</td>
+</tr>
+<tr>
+  <td><span class="sev sev-baja">P3</span></td>
+  <td>CSLM-10, CSLM-11, CSLM-12, CSLM-13</td>
+  <td>Política de contraseñas, mejora del flujo de SSO, actualización de dependencias, validación de
+  archivos de importación.</td>
+  <td>Próximo ciclo de mantenimiento</td>
+</tr>
+</table>
+</section>
+
+<!-- ======================= 7. CONCLUSIÓN ======================= -->
+<section>
+<h1 class="section-title">7. Conclusión</h1>
+<p>
+CSLM demuestra un diseño de seguridad consciente en aspectos estructurales importantes: acceso a datos
+parametrizado y libre de inyección, una bitácora de auditoría verdaderamente inalterable, control de acceso
+por rol consistente en las operaciones de escritura, y un manejo cuidadoso de la llave privada en el flujo
+de renovación de certificados. Estos son controles que, en la experiencia de esta auditoría, suelen fallar
+en aplicaciones comparables y aquí se implementaron correctamente.
+</p>
+<p>
+El riesgo real identificado en esta auditoría no reside en fallas de arquitectura, sino en
+<b>configuraciones de conveniencia para desarrollo que fueron dejadas activas</b>: una clave de firma de
+sesión por defecto, credenciales de demostración visibles públicamente, y ausencia de controles de fuerza
+bruta. Los tres son, individualmente, sencillos de corregir, y en conjunto representan el riesgo más alto de
+este informe por su facilidad de explotación y su impacto total sobre la confidencialidad e integridad de la
+plataforma.
+</p>
+<p>
+Se recomienda tratar los hallazgos <b>CSLM-01</b> y <b>CSLM-02</b> como bloqueantes para cualquier
+despliegue fuera de un entorno de pruebas aislado, aplicar las correcciones de prioridad P1–P2 en las
+siguientes semanas, y programar una verificación de seguimiento antes de habilitar CSLM en un entorno con
+acceso real de usuarios de negocio.
+</p>
+</section>
+
+<!-- ======================= ANEXO ======================= -->
+<section>
+<h1 class="section-title">Anexo A — Evidencia técnica ampliada</h1>
+
+<h2>A.1 Enumeración de roles y permisos verificados en vivo</h2>
+<table>
+<tr><th>Rol</th><th>Acción probada</th><th>Resultado</th><th>Esperado</th><th>¿Conforme?</th></tr>
+<tr><td>Anónimo</td><td>GET /api/certificates</td><td>403</td><td>Rechazado</td><td>Sí</td></tr>
+<tr><td>VIEWER</td><td>GET /api/certificates</td><td>200</td><td>Permitido (lectura)</td><td>Sí</td></tr>
+<tr><td>VIEWER</td><td>POST /api/certificates (payload válido)</td><td>403</td><td>Rechazado</td><td>Sí</td></tr>
+<tr><td>OPERATOR</td><td>GET /api/admin/users</td><td>403</td><td>Rechazado (solo ADMIN)</td><td>Sí</td></tr>
+<tr><td>OPERATOR</td><td>POST /api/certificates/import (multipart válido)</td><td>403</td><td>Rechazado (solo ADMIN)</td><td>Sí</td></tr>
+<tr><td>OPERATOR</td><td>GET /api/teams/4 (equipo ajeno)</td><td>200</td><td>Debería restringirse (ver CSLM-05)</td><td>No</td></tr>
+<tr><td>OPERATOR</td><td>PUT /api/teams/4 (equipo ajeno)</td><td>403</td><td>Rechazado</td><td>Sí</td></tr>
+<tr><td>Token forjado (rol ADMIN, sin login)</td><td>GET /api/admin/users</td><td>200</td><td>Debería rechazarse</td><td>No — CSLM-01</td></tr>
+</table>
+
+<h2>A.2 Endpoints de Actuator verificados</h2>
+<table>
+<tr><th>Endpoint</th><th>Sin autenticación</th></tr>
+<tr><td>/actuator/health</td><td>200 (sin detalle)</td></tr>
+<tr><td>/actuator/info, /env, /beans, /mappings, /metrics, /httptrace, /heapdump, /threaddump, /loggers, /configprops</td><td>403 en todos los casos</td></tr>
+</table>
+
+<h2>A.3 Entorno de pruebas</h2>
+<p>
+Todas las pruebas dinámicas se ejecutaron contra la instancia local definida en
+<code class="inline-code">docker-compose.yml</code> (MySQL 8.0, backend Spring Boot expuesto en
+<code class="inline-code">localhost:8080</code>, frontend servido por Nginx en
+<code class="inline-code">localhost:8081</code>, MailHog en <code class="inline-code">localhost:8025</code>),
+con los datos de ejemplo incluidos en el repositorio (migraciones Flyway V1–V7). Los datos de prueba creados
+específicamente para esta auditoría (un certificado de verificación de XSS) fueron eliminados al finalizar
+las pruebas, dejando el entorno en su estado original.
+</p>
+
+<p class="small">Fin del documento.</p>
+</section>
+
+</body>
+</html>

@@ -56,10 +56,15 @@ services:
       SMTP_AUTH: "false"
       SMTP_STARTTLS: "false"
       SMTP_FROM: ${SMTP_FROM:-cslm-noreply@example.com}
-      JWT_SECRET: ${JWT_SECRET:-change-this-super-secret-key-for-cslm-please-override-in-prod-0123456789}
+      # No insecure default shipped here (H-01): leave JWT_SECRET unset to let the
+      # backend generate a random per-instance secret, or set your own in a .env file.
+      JWT_SECRET: ${JWT_SECRET:-}
       JWT_EXPIRATION_MINUTES: ${JWT_EXPIRATION_MINUTES:-30}
       NOTIFICATIONS_ENABLED: ${NOTIFICATIONS_ENABLED:-true}
       NOTIFICATIONS_CRON: ${NOTIFICATIONS_CRON:-0 0 7 * * *}
+      # Demo users/applications/certificates/secrets (H-02): on by default so this compose
+      # file keeps working out of the box. Set to false for anything beyond a disposable demo.
+      CSLM_DEMO_DATA_ENABLED: ${CSLM_DEMO_DATA_ENABLED:-true}
       # Google SSO (optional, off by default): set SSO_GOOGLE_ENABLED=true plus a real
       # GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET from https://console.cloud.google.com/ to
       # turn it on - with it off (default) the app behaves exactly as without this
@@ -70,6 +75,9 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost:8081}
+      # Explicit CORS allow-list, not a wildcard (see SecurityConfig). Add any other origin the
+      # frontend is actually served from if you change the default port mapping above.
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:8081}
       # Switches logback-spring.xml to one-JSON-object-per-line console output
       # (see backend/src/main/resources/logback-spring.xml), ready for a log shipper.
       SPRING_PROFILES_ACTIVE: docker

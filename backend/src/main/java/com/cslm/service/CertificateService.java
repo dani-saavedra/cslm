@@ -45,6 +45,7 @@ public class CertificateService {
     private final UserRepository userRepository;
     private final SemaphoreService semaphoreService;
     private final AuditService auditService;
+    private final CertificateParsingService certificateParsingService;
 
     public Page<CertificateResponse> search(Long environmentId, Boolean production, String status, Long typeId,
                                              Long applicationId, Long teamId, String search, Pageable pageable) {
@@ -148,7 +149,9 @@ public class CertificateService {
         cert.setLastChangeReference(request.lastChangeReference());
         cert.setIssuerCertificateId(validateIssuer(cert, request.issuerCertificateId()));
         if (request.certificatePem() != null) {
-            cert.setCertificatePem(request.certificatePem());
+            // H-06: reject/normalize through the real X.509 parser instead of storing
+            // arbitrary text as if it were the certificate's public PEM.
+            cert.setCertificatePem(certificateParsingService.validateAndNormalizePem(request.certificatePem()));
         }
         if (request.status() != null) {
             if (!VALID_STATUSES.contains(request.status())) {

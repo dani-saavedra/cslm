@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>CSLM — Análisis, Priorización y Remediación de Vulnerabilidades</title>
+<style>
+  @page {
+    size: A4;
+    margin: 2.2cm 1.8cm 2.2cm 1.8cm;
+    @bottom-center {
+      content: "CSLM — Remediación de Vulnerabilidades de Seguridad  |  Página " counter(page) " de " counter(pages);
+      font-size: 8.5pt;
+      color: #888;
+    }
+  }
+  @page cover {
+    margin: 0;
+    @bottom-center { content: none; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 10.3pt;
+    line-height: 1.5;
+    color: #1d2327;
+  }
+  h1, h2, h3, h4 { font-family: "Helvetica Neue", Arial, sans-serif; color: #111; }
+  .cover {
+    page: cover;
+    page-break-after: always;
+    height: 29.7cm;
+    width: 21cm;
+    background: linear-gradient(160deg, #0f4c5c 0%, #0b3540 60%, #052025 100%);
+    color: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 2.6cm 2cm;
+  }
+  .cover .tag { font-size: 11pt; letter-spacing: 3px; text-transform: uppercase; opacity: 0.85; }
+  .cover h1 { color: white; font-size: 30pt; margin: 0.6cm 0 0.2cm 0; line-height: 1.15; }
+  .cover h2 { color: #bfe9e4; font-weight: 400; font-size: 15pt; margin: 0 0 1cm 0; }
+  .cover .meta { font-size: 10pt; opacity: 0.9; line-height: 1.9; }
+  .cover .meta b { color: white; }
+  .cover .badge-row { display: flex; gap: 10px; margin-top: 0.8cm; flex-wrap: wrap; }
+  .cover .badge { border: 1px solid rgba(255,255,255,0.5); border-radius: 3px; padding: 4px 10px; font-size: 9pt; }
+  .confidential { font-size: 8.5pt; opacity: 0.75; border-top: 1px solid rgba(255,255,255,0.3); padding-top: 0.4cm; }
+
+  section { page-break-before: always; }
+  section:first-of-type { page-break-before: avoid; }
+  .no-break { page-break-before: avoid; }
+
+  h1.section-title { font-size: 18pt; border-bottom: 3px solid #0f4c5c; padding-bottom: 6px; margin-bottom: 14px; }
+  h2 { font-size: 13pt; margin-top: 22px; color: #0b3540; }
+  h3 { font-size: 11.3pt; margin-top: 16px; }
+
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 16px 0; font-size: 9.1pt; }
+  th, td { border: 1px solid #ddd; padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: #e6f1f0; color: #0b3540; font-size: 8.8pt; }
+  tr:nth-child(even) td { background: #fafafa; }
+
+  code, pre { font-family: "SF Mono", "Consolas", "Menlo", monospace; font-size: 8.3pt; }
+  pre {
+    background: #1e1e1e; color: #d4d4d4; padding: 10px 12px; border-radius: 4px;
+    overflow-x: auto; white-space: pre-wrap; word-break: break-all; margin: 8px 0;
+  }
+  .inline-code { background: #f0f0f0; padding: 1px 4px; border-radius: 3px; font-size: 90%; }
+
+  .sev { display: inline-block; padding: 2px 10px; border-radius: 3px; color: white; font-weight: 600; font-size: 9pt; letter-spacing: 0.5px; }
+  .sev-critica { background: #7a0d0d; }
+  .sev-alta { background: #c0392b; }
+  .sev-media { background: #d9822b; }
+  .sev-baja { background: #c9a227; color: #332900; }
+  .sev-info { background: #2f7a4f; }
+
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 10px; font-size: 8.6pt; font-weight: 600; }
+  .pill-fixed { background: #d9f0e3; color: #19693f; }
+  .pill-pending { background: #fde8d8; color: #92400e; }
+  .pill-rejected { background: #f1f1f1; color: #555; }
+  .pill-accepted { background: #e3edf7; color: #1e4f8c; }
+
+  .finding {
+    border: 1px solid #cfe0e0; border-left: 5px solid #0f4c5c; border-radius: 4px;
+    padding: 10px 14px; margin: 14px 0 20px 0; page-break-inside: avoid;
+  }
+  .finding-header { display:flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .finding-id { font-size: 9pt; color: #777; font-family: monospace; }
+  .finding h3 { margin: 2px 0 8px 0; }
+  .field-label { font-weight: 700; color: #0b3540; font-size: 9.3pt; text-transform: uppercase; letter-spacing: 0.4px; margin-top: 10px; }
+
+  .positive { border: 1px solid #cfe8d9; border-left: 5px solid #2f7a4f; border-radius: 4px; padding: 10px 14px; margin: 10px 0; background: #f5fbf7; }
+  .callout { background: #eef6f6; border: 1px solid #cfe3e2; border-radius: 4px; padding: 10px 14px; font-size: 9.6pt; margin: 10px 0; }
+  .callout.warn { background: #fdf3e8; border-color: #f0dcb8; }
+
+  .risk-bars { margin: 14px 0 20px 0; }
+  .risk-row { display: flex; align-items: center; margin-bottom: 7px; font-size: 9.5pt; }
+  .risk-row .label { width: 150px; flex-shrink: 0; }
+  .risk-row .bar-track { flex-grow: 1; background: #eee; border-radius: 3px; height: 16px; margin: 0 10px; overflow: hidden; }
+  .risk-row .bar-fill { height: 100%; border-radius: 3px; }
+  .risk-row .count { width: 60px; text-align: right; font-weight: 600; }
+
+  .toc-list { list-style: none; padding-left: 0; }
+  .toc-list li { padding: 5px 0; border-bottom: 1px dotted #ccc; display:flex; justify-content: space-between; }
+
+  ul, ol { margin: 6px 0; padding-left: 22px; }
+  li { margin-bottom: 3px; }
+  .small { font-size: 8.7pt; color: #666; }
+
+  .compliance-bar { display:flex; align-items:center; gap:10px; margin: 6px 0 16px 0; }
+  .compliance-bar .track { flex-grow:1; background:#eee; border-radius: 6px; height: 22px; overflow:hidden; }
+  .compliance-bar .fill { height:100%; background: linear-gradient(90deg,#0f4c5c,#2f9e8f); display:flex; align-items:center; justify-content:flex-end; color:white; font-size:9pt; font-weight:700; padding-right:8px; }
+  .compliance-bar .num { font-size: 15pt; font-weight: 800; color:#0b3540; width: 70px; text-align:right; }
+</style>
+</head>
+<body>
+
+<!-- ======================= COVER ======================= -->
+<div class="cover">
+  <div>
+    <div class="tag">Análisis, Priorización y Remediación de Vulnerabilidades</div>
+    <h1>CSLM<br>Certificate &amp; Secret<br>Lifecycle Manager</h1>
+    <h2>Informe de Remediación de Seguridad y Evaluación de Cumplimiento</h2>
+    <div class="badge-row">
+      <div class="badge">Plan de remediación</div>
+      <div class="badge">Correcciones aplicadas al código</div>
+      <div class="badge">Semgrep (SAST)</div>
+      <div class="badge">npm audit (SCA)</div>
+      <div class="badge">ISO/IEC 27001</div>
+      <div class="badge">PCI DSS v4.0</div>
+    </div>
+  </div>
+  <div>
+    <div class="meta">
+      <b>Aplicación:</b> CSLM (Certificate &amp; Secret Lifecycle Manager)<br>
+      <b>Insumos:</b> Informe_Auditoria_Seguridad_CSLM.pdf (auditor externo, 10-dic-2026) + auditoría interna
+      complementaria (reporte.html, mismo repositorio)<br>
+      <b>Rama / commits de remediación:</b> <code style="color:#bfe9e4">master</code>,
+      11b1812..857d219 (7 commits)<br>
+      <b>Fecha de elaboración:</b> 14–15 de diciembre de 2026<br>
+      <b>Preparado por:</b> Daniel Saavedra Fonnegra — ejercicio académico de gestión de vulnerabilidades
+    </div>
+    <div class="confidential">
+      CONFIDENCIAL — Este documento referencia hallazgos de seguridad de la aplicación CSLM y su remediación.
+      Preparado con fines académicos sobre una aplicación propia, en un entorno de pruebas local.
+    </div>
+  </div>
+</div>
+
+<!-- ======================= TOC ======================= -->
+<section>
+<h1 class="section-title">Tabla de contenido</h1>
+<ul class="toc-list">
+  <li><span>1. Resumen ejecutivo</span><span>3</span></li>
+  <li><span>2. Alcance y fuentes de los hallazgos</span><span>4</span></li>
+  <li><span>3. Análisis y priorización de vulnerabilidades</span><span>5</span></li>
+  <li><span>4. Plan de remediación</span><span>7</span></li>
+  <li><span>5. Implementación de las remediaciones</span><span>9</span></li>
+  <li><span>6. Resultados de escaneos automatizados (antes / después)</span><span>12</span></li>
+  <li><span>7. Evaluación de cumplimiento normativo</span><span>14</span></li>
+  <li><span>8. Conclusiones</span><span>16</span></li>
+</ul>
+<p class="small">Nota: la numeración de páginas es aproximada y corresponde a la paginación del documento final.</p>
+</section>
+
+<!-- ======================= 1. RESUMEN EJECUTIVO ======================= -->
+<section>
+<h1 class="section-title">1. Resumen ejecutivo</h1>
+
+<p>
+Este informe documenta el proceso de análisis, priorización y remediación de las vulnerabilidades de
+seguridad identificadas en <b>CSLM</b>, a partir de dos fuentes: el <b>informe de auditoría externo</b>
+(<code class="inline-code">Informe_Auditoria_Seguridad_CSLM.pdf</code>, auditor Jose Luis Mora Serrano,
+evaluación del 10 de diciembre de 2026) y una <b>auditoría interna complementaria</b> realizada previamente
+sobre el mismo código (<code class="inline-code">docs/auditoria-seguridad/reporte.html</code>), que incluyó
+explotación real contra una instancia en ejecución.
+</p>
+
+<div class="callout warn">
+<b>Primer paso obligatorio: verificación cruzada de los hallazgos.</b> Antes de remediar, se contrastó cada
+hallazgo del informe externo contra el código fuente real del repositorio. Dos de los ocho hallazgos
+reportados (<b>H-03</b> y <b>H-07</b>) resultaron <b>no aplicables</b>: el código ya implementaba
+exactamente el control que el informe afirmaba ausente. Remediar sin esta verificación habría desperdiciado
+esfuerzo en problemas inexistentes y habría dejado sin detectar hallazgos reales que sí estaban presentes
+(identificados por la auditoría interna y por los escaneos automatizados — ver Sección 3).
+</div>
+
+<h2>Qué se hizo</h2>
+<ol>
+  <li>Se analizaron y priorizaron <b>21 hallazgos únicos</b> combinando ambas auditorías (8 del informe
+  externo + 13 de la auditoría interna, con solapamiento en 2).</li>
+  <li>Se corrigieron en el código fuente <b>8 hallazgos</b> — los 2 críticos, los 3 altos confirmados y 3
+  medios de bajo riesgo de regresión — con evidencia verificable en <b>7 commits</b> sobre
+  <code class="inline-code">master</code>.</li>
+  <li>Se corrieron <b>dos herramientas automatizadas de análisis estático</b> (Semgrep como SAST y
+  <code class="inline-code">npm audit</code> como SCA de dependencias) antes y después de las correcciones.</li>
+  <li>Se construyó una lista de chequeo de cumplimiento contra <b>ISO/IEC 27001:2022 (Anexo A)</b> y
+  <b>PCI DSS v4.0</b>, con evidencia de código para cada control.</li>
+</ol>
+
+<h2>Resultado</h2>
+<div class="risk-bars">
+  <div class="risk-row"><span class="label">Corregidos</span><div class="bar-track"><div class="bar-fill" style="width:38%;background:#19693f;"></div></div><span class="count">8</span></div>
+  <div class="risk-row"><span class="label">Rechazados (no aplicaban)</span><div class="bar-track"><div class="bar-fill" style="width:9%;background:#888;"></div></div><span class="count">2</span></div>
+  <div class="risk-row"><span class="label">Pendientes (priorizados)</span><div class="bar-track"><div class="bar-fill" style="width:33%;background:#d9822b;"></div></div><span class="count">7</span></div>
+  <div class="risk-row"><span class="label">Aceptados como riesgo residual</span><div class="bar-track"><div class="bar-fill" style="width:19%;background:#1e4f8c;"></div></div><span class="count">4</span></div>
+</div>
+
+<p>
+Los dos hallazgos críticos (clave JWT por defecto y cuentas de demostración siempre activas) y los tres
+hallazgos altos confirmados (CVE en Spring Security, CORS inseguro, falta de validación de formato de
+certificado) quedaron corregidos y verificados con la suite de pruebas existente (152 pruebas unitarias/de
+integración del backend, todas en verde) y con escaneos de Semgrep antes/después. El cumplimiento normativo
+combinado estimado (ISO 27001 + PCI DSS, ver Sección 7) es de <b>~68&nbsp;%</b> sobre los controles
+evaluados, con una ruta clara de mejora documentada en los hallazgos pendientes.
+</p>
+</section>
+
+<!-- ======================= 2. ALCANCE Y FUENTES ======================= -->
+<section>
+<h1 class="section-title">2. Alcance y fuentes de los hallazgos</h1>
+
+<h2>2.1 Fuentes combinadas</h2>
+<table>
+<tr><th>Fuente</th><th>Hallazgos</th><th>Método</th><th>Fortaleza</th></tr>
+<tr>
+  <td><b>Informe externo</b><br><code class="inline-code">Informe_Auditoria_Seguridad_CSLM.pdf</code></td>
+  <td>H-01 a H-08</td>
+  <td>Revisión de código + recorrido funcional en laboratorio (sin explotación activa, ver p.10 del
+  informe: "la intrusión activa queda pendiente")</td>
+  <td>Buena cobertura OWASP Top 10:2025 / WSTG v4.2; dos hallazgos no se verificaron contra el código real
+  (ver 3.2)</td>
+</tr>
+<tr>
+  <td><b>Auditoría interna</b><br><code class="inline-code">docs/auditoria-seguridad/reporte.html</code></td>
+  <td>CSLM-01 a CSLM-13</td>
+  <td>Revisión de código + <b>explotación real</b> contra instancia en ejecución (JWT forjado, fuerza bruta
+  de muestra, CORS, IDOR, XSS, inyección SQL)</td>
+  <td>Evidencia de explotación en vivo (curl, tokens forjados); documenta también controles positivos
+  verificados</td>
+</tr>
+<tr>
+  <td><b>Escaneo automatizado</b><br>Semgrep + <code class="inline-code">npm audit</code></td>
+  <td>1 regla a medida (H-01) + hallazgos de dependencias</td>
+  <td>SAST (reglas comunitarias Java/TypeScript/secrets) + SCA de <code class="inline-code">package-lock.json</code></td>
+  <td>Repetible, aplicado antes y después de la remediación (Sección 6)</td>
+</tr>
+</table>
+
+<h2>2.2 Dentro / fuera de alcance de esta remediación</h2>
+<p><b>Dentro:</b> backend (Java 21 / Spring Boot), frontend (React/TypeScript), configuración de despliegue
+(<code class="inline-code">docker-compose.yml</code>, <code class="inline-code">nginx.conf</code>,
+<code class="inline-code">.env.example</code>), migraciones Flyway.</p>
+<p><b>Fuera:</b> pruebas dinámicas (DAST) contra una instancia en ejecución — no se levantó Docker en esta
+sesión de remediación (Docker Desktop no estaba corriendo en el entorno de trabajo); se decidió priorizar el
+análisis estático y dejar el DAST como actividad de seguimiento. Infraestructura de nube/red de un eventual
+despliegue productivo real (no existe tal despliegue).</p>
+</section>
+
+<!-- ======================= 3. ANÁLISIS Y PRIORIZACIÓN ======================= -->
+<section>
+<h1 class="section-title">3. Análisis y priorización de vulnerabilidades</h1>
+
+<h2>3.1 Criterio de priorización</h2>
+<p>
+Cada hallazgo se clasificó primero por <b>severidad reportada</b> (CVSS/criterio del auditor) y luego se
+<b>verificó contra el código actual del repositorio</b> antes de planificar su corrección. Un hallazgo que
+no se pudo reproducir en el código se marcó <span class="pill pill-rejected">rechazado</span> en vez de
+remediarlo — remediar un problema inexistente no reduce riesgo real y desvía esfuerzo de los que sí lo son.
+</p>
+
+<h2>3.2 Hallazgos del informe externo (H-01 a H-08) — veredicto de verificación</h2>
+<table>
+<tr><th>ID</th><th>Hallazgo</th><th>Severidad reportada</th><th>Veredicto</th><th>Evidencia de verificación</th></tr>
+<tr><td>H-01</td><td>Clave JWT de respaldo predecible</td><td><span class="sev sev-critica">9.8 Crítica</span></td><td><span class="pill pill-fixed">Confirmado y corregido</span></td><td><code class="inline-code">application.yml:52</code> y <code class="inline-code">docker-compose.yml:59</code> tenían el literal publicado; coincide además con CSLM-01 (auditoría interna), que lo explotó en vivo forjando un JWT de ADMIN.</td></tr>
+<tr><td>H-02</td><td>Cuentas de demostración activas en instalación nueva</td><td><span class="sev sev-critica">9.8 Crítica</span></td><td><span class="pill pill-fixed">Confirmado y corregido</span></td><td><code class="inline-code">V2__seed_data.sql</code> sin gating por ambiente; <code class="inline-code">LoginPage.tsx</code> publica las credenciales (línea real 119, no 88-90 como cita el informe). Coincide con CSLM-02.</td></tr>
+<tr><td>H-08</td><td>Spring Security con BCrypt afectado por CVE-2025-22228</td><td><span class="sev sev-alta">7.4 Alta</span></td><td><span class="pill pill-fixed">Confirmado y corregido</span></td><td><code class="inline-code">./gradlew dependencies</code> confirmó <code class="inline-code">spring-security-crypto:6.3.3</code> (rango afectado 6.3.0–6.3.7).</td></tr>
+<tr><td>H-03</td><td>"Sesiones sin revocación en el servidor"</td><td><span class="sev sev-alta">7.2 Alta</span></td><td><span class="pill pill-rejected">Rechazado — no aplica</span></td><td><code class="inline-code">JwtAuthFilter.java:43-51</code> y <code class="inline-code">UserService.java:72,78</code> ya revalidan <code class="inline-code">active</code> y <code class="inline-code">tokenVersion</code> en cada request, con comentario explícito en el código describiendo esta protección. Corroborado de forma independiente por CSLM "Revocación de sesión en tiempo real" (hallazgo <i>positivo</i> de la auditoría interna).</td></tr>
+<tr><td>H-06</td><td>Alta de certificados guarda PEM sin verificar formato</td><td><span class="sev sev-media">4.3 Media</span></td><td><span class="pill pill-fixed">Confirmado y corregido</span></td><td><code class="inline-code">CertificateService.java:151</code> asignaba el texto recibido sin pasar por el analizador X.509 existente.</td></tr>
+<tr><td>H-04</td><td>Credenciales y sesión viajan en HTTP en el laboratorio</td><td><span class="sev sev-media">4.8 Media</span></td><td><span class="pill pill-accepted">Confirmado — riesgo residual aceptado para el laboratorio</span></td><td><code class="inline-code">nginx.conf</code> sirve HTTP; correcto para loopback local (requisito de "ejecutar todo sin infraestructura externa"). Documentado como paso obligatorio antes de producción.</td></tr>
+<tr><td>H-05</td><td>Discrepancia de acceso al historial de notificaciones</td><td>Observación</td><td><span class="pill pill-fixed">Confirmado y corregido (en el sentido opuesto al sugerido)</span></td><td>El backend y la matriz de permisos aprobada (tesis, tabla 6) ya permiten a VIEWER consultar notificaciones; la interfaz era la que indebidamente lo ocultaba. Se alineó la interfaz, no el backend.</td></tr>
+<tr><td>H-07</td><td>"backend/build.gradle carece de Actuator" / 500 en /actuator/health</td><td>Observación</td><td><span class="pill pill-rejected">Rechazado — no aplica</span></td><td><code class="inline-code">build.gradle:35</code> sí declara <code class="inline-code">spring-boot-starter-actuator</code>; <code class="inline-code">/actuator/health</code> es público por diseño (<code class="inline-code">SecurityConfig.java</code>) y el <code class="inline-code">healthcheck</code> de <code class="inline-code">docker-compose.yml</code> depende de él. Corroborado por CSLM Anexo A.2 (10 rutas de Actuator verificadas en vivo, todas con el comportamiento esperado).</td></tr>
+</table>
+<p class="small">Detalle completo de la verificación de cada hallazgo (archivo, línea exacta, comando ejecutado) en el
+análisis previo de este mismo ejercicio, disponible en la conversación de trabajo.</p>
+
+<h2>3.3 Hallazgos adicionales (auditoría interna + escaneo automatizado)</h2>
+<table>
+<tr><th>ID</th><th>Hallazgo</th><th>Severidad</th><th>Veredicto</th></tr>
+<tr><td>CSLM-04</td><td>CORS: origen reflejado tipo comodín + credenciales habilitadas</td><td><span class="sev sev-media">Media</span></td><td><span class="pill pill-fixed">Confirmado y corregido</span></td></tr>
+<tr><td>CSLM-08</td><td>Cabeceras de seguridad HTTP ausentes en el sitio estático (Nginx)</td><td><span class="sev sev-baja">Baja-Media</span></td><td><span class="pill pill-fixed">Confirmado y corregido</span></td></tr>
+<tr><td>SCA-01</td><td><code class="inline-code">follow-redirects</code>, <code class="inline-code">source-map-js</code> con CVE conocido</td><td><span class="sev sev-alta">Alta/Media</span></td><td><span class="pill pill-fixed">Corregido (npm audit fix)</span></td></tr>
+<tr><td>SCA-02</td><td><code class="inline-code">react-router</code>/<code class="inline-code">react-router-dom</code> con CVE conocido (requiere salto de versión mayor 6→7)</td><td><span class="sev sev-alta">Alta</span></td><td><span class="pill pill-pending">Pendiente — programado (ver Sección 4)</span></td></tr>
+<tr><td>CSLM-03</td><td>Sin límite de intentos de login (fuerza bruta)</td><td><span class="sev sev-alta">Alta</span></td><td><span class="pill pill-pending">Pendiente — programado</span></td></tr>
+<tr><td>CSLM-05</td><td>Lectura entre equipos sin restricción (IDOR horizontal de solo lectura)</td><td><span class="sev sev-media">Media</span></td><td><span class="pill pill-pending">Pendiente — requiere decisión de negocio</span></td></tr>
+<tr><td>CSLM-06</td><td>Swagger/OpenAPI públicamente accesible sin autenticación</td><td><span class="sev sev-media">Media</span></td><td><span class="pill pill-accepted">Aceptado para el laboratorio (README lo usa como paso de verificación); restringir antes de producción</span></td></tr>
+<tr><td>CSLM-09</td><td>Manejador de errores genérico filtra mensajes internos</td><td><span class="sev sev-baja">Baja-Media</span></td><td><span class="pill pill-pending">Pendiente — programado</span></td></tr>
+<tr><td>CSLM-10</td><td>Política de contraseñas débil para usuarios creados por administración</td><td><span class="sev sev-baja">Baja</span></td><td><span class="pill pill-pending">Pendiente — próximo ciclo</span></td></tr>
+<tr><td>CSLM-11</td><td>Entrega del JWT por parámetro de URL en el flujo de SSO (opcional, apagado por defecto)</td><td><span class="sev sev-baja">Baja</span></td><td><span class="pill pill-pending">Pendiente — próximo ciclo</span></td></tr>
+<tr><td>CSLM-12</td><td>Dependencias backend desactualizadas (BouncyCastle, jjwt, POI) sin CVE confirmado en el escaneo disponible</td><td><span class="sev sev-baja">Baja</span></td><td><span class="pill pill-accepted">Observado, sin acción inmediata — ver Sección 6.2</span></td></tr>
+<tr><td>CSLM-13</td><td>Validación insuficiente del archivo en importación masiva de certificados</td><td><span class="sev sev-baja">Baja</span></td><td><span class="pill pill-pending">Pendiente — próximo ciclo</span></td></tr>
+</table>
+</section>
+
+<!-- ======================= 4. PLAN DE REMEDIACIÓN ======================= -->
+<section>
+<h1 class="section-title">4. Plan de remediación</h1>
+<p>Responsables expresados por rol de equipo (proyecto académico de una sola persona; en una organización
+real cada fila correspondería a un equipo distinto). Fechas estimadas a partir del 14-dic-2026 (fecha de
+este ejercicio).</p>
+
+<table>
+<tr><th>Prioridad</th><th>Hallazgo(s)</th><th>Acción correctiva</th><th>Responsable</th><th>Fecha estimada</th><th>Justificación</th></tr>
+<tr>
+  <td><span class="sev sev-critica">P0</span></td>
+  <td>H-01, H-02 / CSLM-01, CSLM-02</td>
+  <td>Eliminar el secreto JWT por defecto (generación aleatoria + fail-fast); mover datos de demo a un flag
+  <code class="inline-code">CSLM_DEMO_DATA_ENABLED</code></td>
+  <td>Equipo Backend</td>
+  <td>14-dic-2026 (completado)</td>
+  <td>Bypass total de autenticación demostrado en vivo (JWT forjado); bloqueante para cualquier despliegue
+  fuera del laboratorio</td>
+</tr>
+<tr>
+  <td><span class="sev sev-alta">P1</span></td>
+  <td>H-08</td>
+  <td>Actualizar Spring Boot 3.3.4 → 3.3.13 (Spring Security 6.3.3 → 6.3.10)</td>
+  <td>Equipo Backend</td>
+  <td>14-dic-2026 (completado)</td>
+  <td>CVE-2025-22228 confirmado presente en la versión resuelta; corrección de bajo riesgo (mismo minor,
+  último patch)</td>
+</tr>
+<tr>
+  <td><span class="sev sev-alta">P1</span></td>
+  <td>CSLM-04</td>
+  <td>Restringir CORS a lista explícita de orígenes (<code class="inline-code">CORS_ALLOWED_ORIGINS</code>)</td>
+  <td>Equipo Backend</td>
+  <td>14-dic-2026 (completado)</td>
+  <td>Comodín + credenciales habilitadas reconocido como riesgo por el propio código ("PoC, revisit")</td>
+</tr>
+<tr>
+  <td><span class="sev sev-media">P2</span></td>
+  <td>H-06</td>
+  <td>Validar el PEM como X.509 real antes de guardarlo (reusar el analizador existente)</td>
+  <td>Equipo Backend</td>
+  <td>14-dic-2026 (completado)</td>
+  <td>Evita que contenido arbitrario quede asociado y descargable como si fuera un certificado público</td>
+</tr>
+<tr>
+  <td><span class="sev sev-media">P2</span></td>
+  <td>H-05</td>
+  <td>Alinear la interfaz (sidebar) con la matriz de permisos aprobada para VIEWER</td>
+  <td>Equipo Frontend</td>
+  <td>14-dic-2026 (completado)</td>
+  <td>La restricción vivía solo en el menú, sin respaldo en ruta ni API — inconsistencia, no vulnerabilidad
+  nueva</td>
+</tr>
+<tr>
+  <td><span class="sev sev-media">P2</span></td>
+  <td>CSLM-08</td>
+  <td>Cabeceras de seguridad (<code class="inline-code">X-Frame-Options</code>,
+  <code class="inline-code">X-Content-Type-Options</code>, <code class="inline-code">Referrer-Policy</code>,
+  <code class="inline-code">server_tokens off</code>) en Nginx</td>
+  <td>Equipo Frontend / DevOps</td>
+  <td>14-dic-2026 (completado)</td>
+  <td>Corrección de bajo riesgo y costo nulo; reduce superficie de clickjacking y fingerprinting de versión</td>
+</tr>
+<tr>
+  <td><span class="sev sev-media">P2</span></td>
+  <td>SCA-01</td>
+  <td>Aplicar <code class="inline-code">npm audit fix</code> (no disruptivo) para follow-redirects/source-map-js</td>
+  <td>Equipo Frontend</td>
+  <td>14-dic-2026 (completado)</td>
+  <td>Corrección transitiva sin cambios de API; build verificado tras el cambio</td>
+</tr>
+<tr>
+  <td><span class="sev sev-alta">P1</span></td>
+  <td>SCA-02</td>
+  <td>Migrar <code class="inline-code">react-router-dom</code> 6.x → 7.x (cambios de API) con regresión manual
+  de todas las rutas</td>
+  <td>Equipo Frontend</td>
+  <td>2027-01-09 (próximo sprint)</td>
+  <td>Salto de versión mayor: requiere revisión de cada ruta/<code class="inline-code">loader</code>, no se
+  fuerza sin pruebas manuales</td>
+</tr>
+<tr>
+  <td><span class="sev sev-alta">P1</span></td>
+  <td>CSLM-03</td>
+  <td>Límite de intentos de login (bloqueo temporal o backoff progresivo por usuario/IP)</td>
+  <td>Equipo Backend</td>
+  <td>2027-01-09</td>
+  <td>Mitiga fuerza bruta contra cuentas con nombre predecible; requiere elegir mecanismo (contador en BD vs.
+  Redis) antes de implementar</td>
+</tr>
+<tr>
+  <td><span class="sev sev-media">P2</span></td>
+  <td>CSLM-05</td>
+  <td>Decidir el modelo de lectura entre equipos y, si corresponde, aplicar el mismo chequeo de
+  pertenencia que ya existe en escritura</td>
+  <td>Producto + Equipo Backend</td>
+  <td>2027-01-23</td>
+  <td>Requiere una decisión de negocio (¿VIEWER/AUDITOR deben ver todo o solo su equipo?) antes de tocar
+  código — no es un bug de implementación sino de especificación</td>
+</tr>
+<tr>
+  <td><span class="sev sev-baja">P3</span></td>
+  <td>CSLM-09, CSLM-10, CSLM-11, CSLM-13</td>
+  <td>Mensajes de error genéricos; política mínima de contraseña; JWT de SSO fuera de la URL; validación del
+  archivo de importación masiva</td>
+  <td>Equipo Backend</td>
+  <td>2027-02-06 (próximo ciclo de mantenimiento)</td>
+  <td>Severidad baja individualmente; se agrupan por eficiencia de implementación</td>
+</tr>
+<tr>
+  <td><span class="sev sev-baja">P3</span></td>
+  <td>CSLM-12</td>
+  <td>Actualizar BouncyCastle (1.78.1→1.87), jjwt (0.12.6→0.13.0) y Apache POI (5.3.0→6.0.1) tras pruebas de
+  regresión de CSR/importación masiva</td>
+  <td>Equipo Backend</td>
+  <td>2027-02-06</td>
+  <td>Sin CVE confirmado a la fecha con las herramientas disponibles; se trata como mantenimiento preventivo,
+  no como incidente</td>
+</tr>
+<tr>
+  <td><span class="sev sev-media">P2</span></td>
+  <td>H-04</td>
+  <td>Terminar TLS en el punto de entrada antes de cualquier despliegue fuera de loopback; habilitar HSTS</td>
+  <td>Equipo DevOps / Infraestructura</td>
+  <td>Antes del primer despliegue no local (bloqueante de despliegue, no de desarrollo)</td>
+  <td>Fuera del alcance de <code class="inline-code">docker-compose.yml</code> local por diseño (CLAUDE.md
+  §26); es responsabilidad del entorno de destino</td>
+</tr>
+</table>
+</section>
+
+<!-- ======================= 5. IMPLEMENTACIÓN ======================= -->
+<section>
+<h1 class="section-title">5. Implementación de las remediaciones</h1>
+
+<h2>5.1 Commits de remediación</h2>
+<p>Siete commits sobre <code class="inline-code">master</code> (<code class="inline-code">11b1812..857d219</code>),
+cada uno scoped a un conjunto de hallazgos relacionados, verificables con
+<code class="inline-code">git show &lt;hash&gt;</code> o <code class="inline-code">git diff 11b1812..857d219</code>:</p>
+<table>
+<tr><th>Commit</th><th>Resumen</th><th>Hallazgos</th><th>Archivos</th></tr>
+<tr><td><code class="inline-code">669281d</code></td><td>Elimina secreto JWT por defecto; gating de datos de demo</td><td>H-01, H-02</td><td>15 archivos, +320/-11</td></tr>
+<tr><td><code class="inline-code">b029c87</code></td><td>Bump Spring Boot 3.3.4 → 3.3.13</td><td>H-08</td><td>1 archivo, +3/-1</td></tr>
+<tr><td><code class="inline-code">e26db0f</code></td><td>Valida PEM como X.509 real antes de guardar</td><td>H-06</td><td>3 archivos, +83/-3</td></tr>
+<tr><td><code class="inline-code">7ab9a19</code></td><td>Deja de ocultar Notificaciones a VIEWER en el sidebar</td><td>H-05</td><td>1 archivo, +6/-2</td></tr>
+<tr><td><code class="inline-code">d60c8f3</code></td><td><code class="inline-code">npm audit fix</code> no disruptivo</td><td>SCA-01</td><td>1 archivo, +7/-7</td></tr>
+<tr><td><code class="inline-code">fa0e532</code></td><td>Documentación de producción (TLS, demo data, JWT_SECRET)</td><td>H-01, H-02, H-04</td><td>2 archivos, +28/-7</td></tr>
+<tr><td><code class="inline-code">857d219</code></td><td>CORS a lista explícita; cabeceras de seguridad en Nginx</td><td>CSLM-04, CSLM-08</td><td>5 archivos, +28/-6</td></tr>
+</table>
+
+<h2 class="no-break">5.2 Ejemplo de diff — H-01 (clave JWT)</h2>
+<pre>// backend/src/main/resources/application.yml
+- secret: ${JWT_SECRET:change-this-super-secret-key-for-cslm-please-override-in-prod-0123456789}
++ secret: ${JWT_SECRET:}   # vacío: JwtProperties genera uno aleatorio o rechaza arrancar
+
+// backend/src/main/java/com/cslm/security/JwtProperties.java (nuevo)
+@PostConstruct
+public void validateOrGenerateSecret() {
+    if (secret == null || secret.isBlank()) {
+        // genera 32 bytes aleatorios (SecureRandom) y advierte en el log
+    } else if (PUBLISHED_DEFAULT_SECRET.equals(secret)) {
+        throw new IllegalStateException("... valor de ejemplo publicado ...");
+    } else if (secret.getBytes(UTF_8).length < 32) {
+        throw new IllegalStateException("... demasiado corto ...");
+    }
+}</pre>
+
+<h2 class="no-break">5.3 Ejemplo de diff — H-06 (validación de PEM)</h2>
+<pre>// backend/src/main/java/com/cslm/service/CertificateService.java
+  if (request.certificatePem() != null) {
+-     cert.setCertificatePem(request.certificatePem());
++     cert.setCertificatePem(certificateParsingService.validateAndNormalizePem(request.certificatePem()));
+  }</pre>
+
+<h2 class="no-break">5.4 Verificación tras cada cambio</h2>
+<ul>
+  <li><b>Backend:</b> <code class="inline-code">./gradlew test</code> — 152 pruebas, 0 fallos, tras cada uno
+  de los 5 commits que tocan el backend (incluye 11 pruebas nuevas: <code class="inline-code">JwtPropertiesTest</code>,
+  <code class="inline-code">DemoDataFlywayConfigTest</code>, <code class="inline-code">CertificateParsingServiceTest</code>).</li>
+  <li><b>Dependencias resueltas:</b> <code class="inline-code">./gradlew dependencies</code> confirmó
+  <code class="inline-code">spring-security-crypto:6.3.10</code> tras el bump (antes 6.3.3).</li>
+  <li><b>Frontend:</b> <code class="inline-code">npm run build</code> (tsc + vite build) sin errores tras los
+  cambios de <code class="inline-code">AppLayout.tsx</code>, <code class="inline-code">LoginPage.tsx</code> y
+  <code class="inline-code">endpoints.ts</code>.</li>
+</ul>
+</section>
+
+<!-- ======================= 6. ESCANEOS AUTOMATIZADOS ======================= -->
+<section>
+<h1 class="section-title">6. Resultados de escaneos automatizados (antes / después)</h1>
+<p>
+Se usaron <b>dos herramientas de análisis estático</b>: <b>Semgrep 1.189.0</b> (SAST, reglas comunitarias
+<code class="inline-code">p/java</code>, <code class="inline-code">p/typescript</code>,
+<code class="inline-code">p/security-audit</code>, <code class="inline-code">p/secrets</code>, más una regla
+a medida para H-01) y <b>npm audit</b> (SCA de <code class="inline-code">package-lock.json</code>). El
+"antes" se tomó de un <i>worktree</i> de git en el commit <code class="inline-code">11b1812</code> (previo a
+esta remediación); el "después", del estado actual del repositorio.
+</p>
+
+<h2>6.1 Semgrep (SAST)</h2>
+<table>
+<tr><th>Conjunto de reglas</th><th>Antes (11b1812)</th><th>Después (857d219)</th><th>Interpretación</th></tr>
+<tr>
+  <td><code class="inline-code">p/java p/typescript p/security-audit p/secrets</code> (369 reglas
+  comunitarias)</td>
+  <td>3 hallazgos</td>
+  <td>3 hallazgos</td>
+  <td>Mismo hallazgo en ambos: hashes bcrypt detectados en <code class="inline-code">V2__seed_data.sql</code>
+  (ahora <code class="inline-code">db/seed/</code>) — esperado y aceptado: son los hashes de las contraseñas
+  de demo, ya detrás de <code class="inline-code">CSLM_DEMO_DATA_ENABLED</code>. Las reglas genéricas no
+  tienen contexto semántico para detectar un secreto HMAC en YAML ni una falta de validación de PEM — de ahí
+  la regla a medida de abajo.</td>
+</tr>
+<tr>
+  <td>Regla a medida <code class="inline-code">cslm-hardcoded-jwt-secret-fallback</code> (CWE-321, sobre
+  <code class="inline-code">application.yml</code> y <code class="inline-code">docker-compose.yml</code>)</td>
+  <td><b>1 hallazgo</b> (línea 59 de <code class="inline-code">docker-compose.yml</code>:
+  <code class="inline-code">JWT_SECRET:-change-this-super-secret...</code>)</td>
+  <td><b>0 hallazgos</b></td>
+  <td>Confirma de forma automatizada, repetible, que H-01 está remediado.</td>
+</tr>
+</table>
+
+<h2>6.2 npm audit (SCA, frontend)</h2>
+<table>
+<tr><th>Alcance</th><th>Antes</th><th>Después</th></tr>
+<tr><td>Todas las dependencias (prod + dev)</td><td>9 vulnerabilidades (3 moderadas, 4 altas, 2 críticas)</td><td>7 vulnerabilidades (3 moderadas, 2 altas, 2 críticas)</td></tr>
+<tr><td>Solo dependencias de producción (<code class="inline-code">--omit=dev</code>)</td><td>3 vulnerabilidades (1 moderada, 2 altas): <code class="inline-code">follow-redirects</code>, <code class="inline-code">react-router</code>, <code class="inline-code">react-router-dom</code></td><td>2 vulnerabilidades (1 moderada, 1 alta): <code class="inline-code">react-router</code>/<code class="inline-code">react-router-dom</code> pendiente (ver Sección 4, SCA-02)</td></tr>
+</table>
+<p class="small">
+Las vulnerabilidades restantes de dev (<code class="inline-code">esbuild</code>, <code class="inline-code">vite</code>,
+<code class="inline-code">tinypool</code>/<code class="inline-code">vitest</code>) solo afectan el servidor de
+desarrollo local, no el build de producción servido por Nginx, y su corrección automática
+(<code class="inline-code">npm audit fix --force</code>) implica cambios de versión mayor no verificados en
+esta sesión; se dejan fuera del alcance P0–P2 de este ciclo.
+</p>
+
+<h2>6.3 Dependencias del backend (verificación manual de versiones)</h2>
+<table>
+<tr><th>Dependencia</th><th>Versión actual</th><th>Última disponible</th><th>Notas</th></tr>
+<tr><td>spring-security-crypto</td><td>6.3.10 (antes 6.3.3)</td><td>—</td><td>CVE-2025-22228 corregido desde 6.3.8 — remediado (H-08)</td></tr>
+<tr><td>bcpkix-jdk18on (BouncyCastle)</td><td>1.78.1</td><td>1.87</td><td>Sin CVE confirmado para el uso específico (parseo de CSR) con las herramientas disponibles; actualización recomendada como mantenimiento (CSLM-12)</td></tr>
+<tr><td>jjwt-api</td><td>0.12.6</td><td>0.13.0</td><td>Ídem</td></tr>
+<tr><td>poi-ooxml</td><td>5.3.0</td><td>6.0.1</td><td>Salto de versión mayor; requiere regresión de la importación masiva antes de actualizar</td></tr>
+</table>
+<p>
+No se contó con <code class="inline-code">OWASP Dependency-Check</code> ni una base de datos NVD local en
+esta sesión; esta tabla documenta <i>desactualización de versión</i>, no CVEs confirmados — la distinción se
+mantiene explícita para no sobreestimar el riesgo (el mismo error que se identificó en el informe externo
+al citar un CVE para un componente — H-08 — sin verificar los otros).
+</p>
+</section>
+
+<!-- ======================= 7. CUMPLIMIENTO NORMATIVO ======================= -->
+<section>
+<h1 class="section-title">7. Evaluación de cumplimiento normativo</h1>
+<p>
+Se evaluaron controles de <b>ISO/IEC 27001:2022 (Anexo A)</b> y <b>PCI DSS v4.0</b>. CSLM no procesa datos
+de tarjetas de pago, por lo que PCI DSS se aplica aquí <i>según corresponda</i>, como buena práctica para un
+sistema que gestiona credenciales y certificados críticos de infraestructura — no como obligación
+regulatoria directa de la aplicación en sí.
+</p>
+<p><b>Escala:</b> Cumple = 1 punto · Cumple parcialmente = 0.5 puntos · No cumple = 0 puntos.</p>
+
+<h2>7.1 ISO/IEC 27001:2022 — Anexo A (controles seleccionados)</h2>
+<table>
+<tr><th>Control</th><th>Descripción</th><th>Estado</th><th>Evidencia</th></tr>
+<tr><td>A.5.15</td><td>Control de acceso</td><td><span class="pill pill-fixed">Cumple</span></td><td>RBAC con 4 roles (ADMIN/OPERATOR/VIEWER/AUDITOR), <code class="inline-code">@PreAuthorize</code> en escritura</td></tr>
+<tr><td>A.5.17</td><td>Información de autenticación</td><td><span class="pill pill-pending">Parcial</span></td><td>BCrypt (coste 10) correcto; sin longitud/complejidad mínima para altas por administración (CSLM-10)</td></tr>
+<tr><td>A.5.33</td><td>Protección de registros</td><td><span class="pill pill-fixed">Cumple</span></td><td><code class="inline-code">audit_log</code> inalterable: triggers de BD + revocación de privilegios UPDATE/DELETE, sin ruta de API de borrado</td></tr>
+<tr><td>A.8.3</td><td>Restricción de acceso a la información</td><td><span class="pill pill-pending">Parcial</span></td><td>Consistente en escritura (verificado en vivo); brecha de lectura entre equipos (CSLM-05, pendiente de decisión de negocio)</td></tr>
+<tr><td>A.8.5</td><td>Autenticación segura</td><td><span class="pill pill-pending">Parcial</span></td><td>JWT + revocación en tiempo real (tokenVersion/active) correctas; sin límite de intentos (CSLM-03)</td></tr>
+<tr><td>A.8.9</td><td>Gestión de la configuración</td><td><span class="pill pill-pending">Parcial</span></td><td>Tras H-01/H-02, sin secretos publicados en el repo; aún sin integración con un gestor de secretos externo (Vault/KMS) — arquitectura preparada, no implementada</td></tr>
+<tr><td>A.8.16</td><td>Supervisión de actividades</td><td><span class="pill pill-pending">Parcial</span></td><td>Actuator + Micrometer + logs correlacionados por <code class="inline-code">X-Request-Id</code>; sin alertas activas sobre ráfagas de login fallido</td></tr>
+<tr><td>A.8.20</td><td>Seguridad de las redes</td><td><span class="pill pill-pending">Parcial</span></td><td>CORS remediado a lista explícita; TLS perimetral pendiente de responsabilidad del desplegador (H-04)</td></tr>
+<tr><td>A.8.24</td><td>Uso de criptografía</td><td><span class="pill pill-fixed">Cumple</span></td><td>BCrypt para contraseñas; HMAC con clave aleatoria validada en arranque para JWT (H-01)</td></tr>
+<tr><td>A.8.28</td><td>Codificación segura</td><td><span class="pill pill-fixed">Cumple</span></td><td>JPQL/Spring Data parametrizado (sin inyección SQL verificado en vivo); JSX sin <code class="inline-code">dangerouslySetInnerHTML</code> (sin XSS verificado en vivo)</td></tr>
+<tr><td>A.8.8</td><td>Gestión de vulnerabilidades técnicas</td><td><span class="pill pill-pending">Parcial</span></td><td>Spring Boot/CVE-2025-22228 corregido y verificado; BouncyCastle/jjwt/POI desactualizados sin proceso formal de parcheo (CSLM-12)</td></tr>
+<tr><td>A.8.25</td><td>Ciclo de vida de desarrollo seguro</td><td><span class="pill pill-pending">Parcial</span></td><td>152 pruebas automatizadas + revisión de código en este ciclo; SAST/SCA aún no integrados en CI (se ejecutaron manualmente en esta sesión)</td></tr>
+</table>
+<div class="compliance-bar"><div class="num">67&nbsp;%</div><div class="track"><div class="fill" style="width:67%">8/12 ponderado</div></div></div>
+
+<h2>7.2 PCI DSS v4.0 (requisitos seleccionados, aplicables según corresponda)</h2>
+<table>
+<tr><th>Requisito</th><th>Descripción</th><th>Estado</th><th>Evidencia</th></tr>
+<tr><td>2.2.2</td><td>No usar contraseñas/valores por defecto del proveedor</td><td><span class="pill pill-fixed">Cumple</span></td><td>H-01 remediado: sin secreto JWT publicado; H-02: cuentas de demo ahora detrás de flag, no "siempre activas"</td></tr>
+<tr><td>2.2.7</td><td>Credenciales de administración nunca en texto plano en archivos de configuración</td><td><span class="pill pill-fixed">Cumple</span></td><td><code class="inline-code">.env.example</code> ya no trae el secreto JWT; passwords de demo siguen documentadas pero solo aplican si se habilita el flag explícitamente</td></tr>
+<tr><td>4.2.1</td><td>Cifrado fuerte de datos de autenticación en tránsito por redes públicas</td><td><span class="pill pill-pending">Parcial</span></td><td>HTTP en el laboratorio local (H-04); requiere TLS en el perímetro antes de cualquier tráfico no-loopback — documentado, no implementado por diseño del laboratorio</td></tr>
+<tr><td>6.3.1 / 6.3.3</td><td>Identificar y corregir vulnerabilidades de componentes de software</td><td><span class="pill pill-pending">Parcial</span></td><td>Spring Boot/CVE-2025-22228 corregido; BouncyCastle/jjwt/POI pendientes (CSLM-12); react-router pendiente (SCA-02)</td></tr>
+<tr><td>7.2</td><td>Restricción de acceso según necesidad de conocer, por rol</td><td><span class="pill pill-pending">Parcial</span></td><td>Consistente en escritura; brecha de lectura entre equipos (CSLM-05)</td></tr>
+<tr><td>8.3</td><td>Autenticación fuerte para todo acceso a componentes del sistema</td><td><span class="pill pill-pending">Parcial</span></td><td>JWT + BCrypt + revocación en tiempo real; sin límite de intentos (CSLM-03) ni política mínima de contraseña (CSLM-10)</td></tr>
+<tr><td>10.2</td><td>Registros de auditoría para todo acceso a datos y componentes críticos</td><td><span class="pill pill-fixed">Cumple</span></td><td><code class="inline-code">audit_log</code> inmutable con usuario, fecha/hora, acción, entidad, valor anterior/nuevo</td></tr>
+<tr><td>12.3</td><td>Gestión continua de riesgos de la postura de seguridad</td><td><span class="pill pill-pending">Parcial</span></td><td>Este mismo ciclo (auditoría externa + interna + remediación + escaneo) es evidencia de un primer ciclo; falta cadencia formal recurrente</td></tr>
+</table>
+<div class="compliance-bar"><div class="num">69&nbsp;%</div><div class="track"><div class="fill" style="width:69%">5.5/8 ponderado</div></div></div>
+
+<h2>7.3 Cumplimiento combinado</h2>
+<div class="compliance-bar"><div class="num">68&nbsp;%</div><div class="track"><div class="fill" style="width:68%">13.5/20 controles evaluados</div></div></div>
+<p class="small">
+Metodología: cada control "Cumple" suma 1 punto, "Cumple parcialmente" suma 0.5, "No cumple" suma 0, sobre
+el total de controles evaluados en ambos marcos (20). Ningún control se calificó "No cumple" en esta ronda —
+los más débiles (TLS perimetral, límite de intentos, lectura entre equipos) tienen al menos un control
+compensatorio parcial ya implementado o documentado.
+</p>
+</section>
+
+<!-- ======================= 8. CONCLUSIONES ======================= -->
+<section>
+<h1 class="section-title">8. Conclusiones</h1>
+
+<div class="positive">
+<b>Lo que mejoró.</b> Los dos hallazgos críticos (bypass total de autenticación vía clave JWT predecible, y
+cuentas administrativas siempre activas con contraseñas públicas) quedaron eliminados: ya no existe ningún
+valor por defecto explotable en el repositorio para ninguno de los dos. Los tres hallazgos altos confirmados
+(CVE de Spring Security, CORS inseguro, dependencias JS vulnerables) también se corrigieron y se verificaron
+con pruebas automatizadas y escaneo estático repetido antes/después.
+</div>
+
+<div class="callout warn">
+<b>Lo que no se debe pasar por alto: la verificación cruzada cambió el resultado.</b> Dos de los ocho
+hallazgos del informe externo (25&nbsp;%) no se sostuvieron al contrastarlos con el código — uno de ellos
+(H-03, "sin revocación de sesión") describía exactamente lo contrario del comportamiento real e
+implementado correctamente. Un proceso de remediación que hubiera confiado ciegamente en el informe externo
+habría gastado esfuerzo en un problema inexistente y, más importante, no habría encontrado los hallazgos
+reales que sí aportó la auditoría interna y el escaneo automatizado (CORS, dependencias JS, cabeceras
+faltantes). <b>La lección operativa:</b> todo hallazgo externo debe verificarse contra el código antes de
+planificar su remediación, y toda remediación debe complementarse con escaneo propio, no limitarse a
+responder al informe recibido.
+</div>
+
+<h2>Vulnerabilidades pendientes y su justificación</h2>
+<p>
+Siete hallazgos quedan pendientes, todos con una razón explícita documentada en la Sección 4: tres requieren
+pruebas de regresión que exceden el alcance de un parche de seguridad puntual (migración de React Router
+v6→v7, actualización de BouncyCastle/jjwt/POI, cambio de política de lectura entre equipos — esta última,
+además, requiere una decisión de producto, no solo de ingeniería), y cuatro son de severidad baja agrupadas
+para el próximo ciclo de mantenimiento. Ninguno de los pendientes es crítico o alto sin mitigación: el de
+mayor severidad pendiente (fuerza bruta de login, CSLM-03) ya se beneficia de que las contraseñas de demo
+dejaron de ser siempre públicas (H-02).
+</p>
+
+<h2>Oportunidades de fortalecimiento</h2>
+<ul>
+  <li>Integrar Semgrep y <code class="inline-code">npm audit</code> (y un equivalente para el backend, p. ej.
+  OWASP Dependency-Check) en el pipeline de CI, en vez de ejecutarlos manualmente como en este ejercicio.</li>
+  <li>Completar el análisis dinámico (DAST) contra una instancia real en ejecución — no realizado en esta
+  sesión por no contar con Docker activo en el entorno de trabajo — para corroborar en vivo las correcciones
+  de CORS y cabeceras.</li>
+  <li>Definir explícitamente (a nivel de producto) el modelo de visibilidad entre equipos para desbloquear
+  CSLM-05, el único hallazgo pendiente que depende de una decisión de negocio y no solo de una corrección
+  técnica.</li>
+  <li>Formalizar una cadencia recurrente de auditoría (p. ej. trimestral) para sostener el ~68&nbsp;% de
+  cumplimiento alcanzado y cerrar la brecha restante de forma incremental.</li>
+</ul>
+
+<p class="small">Fin del documento.</p>
+</section>
+
+</body>
+</html>

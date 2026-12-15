@@ -21,5 +21,7 @@ public class AuthDtos {
 
     // Tells the frontend whether to offer "Sign in with Google" - driven entirely by
     // cslm.sso.google.enabled, so the UI always matches what the backend will actually do.
-    public record AuthConfigResponse(boolean googleSsoEnabled) {}
+    // demoDataEnabled mirrors cslm.demo-data.enabled (H-02): only then does the login page's
+    // "Usuarios de prueba" hint make sense to show - those accounts don't exist otherwise.
+    public record AuthConfigResponse(boolean googleSsoEnabled, boolean demoDataEnabled) {}
 }

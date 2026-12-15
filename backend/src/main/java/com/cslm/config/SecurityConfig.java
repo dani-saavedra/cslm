@@ -21,6 +21,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.Arrays;
 import java.util.List;
 
 @Configuration
@@ -37,6 +38,9 @@ public class SecurityConfig {
     @Value("${cslm.frontend.base-url}")
     private String frontendBaseUrl;
 
+    @Value("${cslm.cors.allowed-origins}")
+    private String[] corsAllowedOrigins;
+
     @Bean
     public DaoAuthenticationProvider authenticationProvider() {
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
@@ -52,11 +56,11 @@ public class SecurityConfig {
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
-        // PoC: CORS left wide open on purpose. setAllowedOriginPatterns (not
-        // setAllowedOrigins) is required so that "*" is accepted together with
-        // allowCredentials(true) - revisit before any non-PoC deployment.
+        // Explicit allow-list (cslm.cors.allowed-origins / CORS_ALLOWED_ORIGINS, comma-separated)
+        // instead of a wildcard - a reflected "*" together with allowCredentials(true) would let
+        // any origin read authenticated responses (see the security audit's CORS finding).
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOriginPatterns(List.of("*"));
+        configuration.setAllowedOrigins(Arrays.asList(corsAllowedOrigins));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setExposedHeaders(List.of("*"));

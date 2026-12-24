@@ -15,5 +15,4 @@ frontend/dist/
 .vscode/
 .DS_Store
 
-# Certificados generados por deploy/aws/instalar.sh (incluyen llaves privadas)
 deploy/aws/apps/certs/

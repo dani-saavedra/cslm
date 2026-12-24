@@ -304,7 +304,6 @@ class NetworkDiscoveryIntegrationTest {
                         client.setSoTimeout(5000);
                         client.startHandshake();
                     } catch (Exception ignored) {
-                        // client hung up right after the handshake - expected
                     }
                 }
             }, "test-tls-" + commonName);
@@ -321,7 +320,6 @@ class NetworkDiscoveryIntegrationTest {
             try {
                 socket.close();
             } catch (Exception ignored) {
-                // already closed
             }
         }
     }

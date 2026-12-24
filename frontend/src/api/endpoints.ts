@@ -241,7 +241,6 @@ export const updateUser = (id: number, payload: Record<string, unknown>) =>
   apiClient.put<User>(`/admin/users/${id}`, payload).then((r) => r.data);
 export const deleteUser = (id: number) => apiClient.delete(`/admin/users/${id}`);
 
-// ---- Network discovery (PoC) ----
 export const listScanTargets = () => apiClient.get<ScanTarget[]>('/discovery/targets').then((r) => r.data);
 export const createScanTarget = (payload: Record<string, unknown>) =>
   apiClient.post<ScanTarget>('/discovery/targets', payload).then((r) => r.data);

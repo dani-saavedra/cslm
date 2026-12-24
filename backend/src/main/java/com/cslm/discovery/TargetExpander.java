@@ -97,7 +97,7 @@ public final class TargetExpander {
 
     private static String validateHost(String token) {
         if (IPV4.matcher(token).matches()) {
-            parseIpv4(token); // validates each octet
+            parseIpv4(token);
             return token;
         }
         if (token.contains(":") && IPV6.matcher(token).matches()) {
@@ -124,7 +124,6 @@ public final class TargetExpander {
             throw new BadRequestException("Rango CIDR inválido: '" + token + "'.");
         }
         long size = 1L << (32 - prefix);
-        // /31 and /32 have no network/broadcast address to skip.
         long usable = prefix >= 31 ? size : size - 2;
         if (usable > maxHosts || result.size() + usable > maxHosts) {
             throw tooManyHosts(maxHosts);

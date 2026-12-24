@@ -124,7 +124,6 @@ Resources:
     DependsOn: [RutaInternet, RutasEnSubred]
     Properties:
       ImageId: !Ref Ami
-      # c7i-flex.large (2 vCPU, 4 GB): permitido en el plan gratuito de AWS; t3.medium no.
       InstanceType: c7i-flex.large
       KeyName: !If [ConClaves, !Ref ParDeClaves, !Ref 'AWS::NoValue']
       SubnetId: !Ref Subred
@@ -138,7 +137,6 @@ Resources:
         Fn::Base64: !Sub |
           #!/bin/bash
           set -euxo pipefail
-          # Memoria de intercambio para que compilar backend y frontend no se quede corto.
           fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
           export DEBIAN_FRONTEND=noninteractive
           apt-get update -y

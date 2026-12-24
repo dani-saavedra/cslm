@@ -52,7 +52,6 @@ public class TlsCertificateGrabber {
                         params.setServerNames(List.of(new SNIHostName(host)));
                         ssl.setSSLParameters(params);
                     } catch (IllegalArgumentException notAValidSniName) {
-                        // e.g. a name with underscores: connect without SNI rather than fail.
                     }
                 }
                 ssl.startHandshake();
@@ -82,12 +81,10 @@ public class TlsCertificateGrabber {
     private static final class InventoryOnlyTrustManager implements X509TrustManager {
         @Override
         public void checkClientTrusted(X509Certificate[] chain, String authType) {
-            // Not used: the scanner never acts as a server.
         }
 
         @Override
         public void checkServerTrusted(X509Certificate[] chain, String authType) {
-            // Intentionally accept: we only read the certificate, no data is exchanged.
         }
 
         @Override

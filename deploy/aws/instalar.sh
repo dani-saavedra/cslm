@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Prepara una maquina Ubuntu de la demo. Se puede volver a ejecutar sin problema.
-#   sudo ./instalar.sh cslm   -> maquina 1: CSLM + Corporate Banking y Mobile Banking
-#   sudo ./instalar.sh apps   -> maquina 2: Payments y Treasury
 set -euo pipefail
 
 ROL="${1:-}"
@@ -20,7 +17,6 @@ if ! docker compose version >/dev/null 2>&1; then
   DEBIAN_FRONTEND=noninteractive apt-get install -y docker.io docker-compose-v2 docker-buildx openssl
 fi
 
-# Dias de vigencia: uno por color del semaforo (verde, amarillo, naranja, rojo).
 dias_de() {
   case "$1" in
     corporate-banking) echo 200 ;;
@@ -48,7 +44,6 @@ docker compose -f "$DIR/apps/docker-compose.yml" up -d "${APPS[@]}"
 if [ "$ROL" = cslm ]; then
   if [ ! -f "$RAIZ/.env" ]; then
     cp "$RAIZ/.env.example" "$RAIZ/.env"
-    # Claves propias de esta instalacion (en hexadecimal para no romper el sed).
     sed -i \
       -e "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" \
       -e "s/^DB_PASSWORD=.*/DB_PASSWORD=$(openssl rand -hex 16)/" \

@@ -131,7 +131,6 @@ Resources:
         Fn::Base64: !Sub |
           #!/bin/bash
           set -euxo pipefail
-          # Memoria de intercambio para que compilar backend y frontend no se quede corto.
           fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
           apt-get update -y
           DEBIAN_FRONTEND=noninteractive apt-get install -y git

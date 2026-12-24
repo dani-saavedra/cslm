@@ -1,4 +1,3 @@
-#   docker compose -f deploy/local/docker-compose.yml up -d
 name: apps-local
 
 x-app: &app

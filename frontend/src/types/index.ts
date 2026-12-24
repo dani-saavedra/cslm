@@ -305,7 +305,6 @@ export interface SystemSetting {
   description: string | null;
 }
 
-// ---- Network discovery (PoC) ----
 export type ScanMode = 'AUTOMATICO' | 'REVISION';
 export type ScanRunStatus = 'EN_CURSO' | 'COMPLETADO' | 'FALLIDO';
 export type DiscoveryStatus = 'PENDIENTE' | 'REGISTRADO' | 'CONOCIDO' | 'IGNORADO';

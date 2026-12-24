@@ -422,7 +422,7 @@ public class DiscoveryService {
         try {
             endpointCount = TargetExpander.expand(t.getHosts(), t.getPorts(), discoveryProperties).size();
         } catch (BadRequestException e) {
-            endpointCount = 0; // limits lowered after the target was saved
+            endpointCount = 0;
         }
         ScanRunResponse lastRun = scanRunRepository
                 .findByScanTargetId(t.getId(), PageRequest.of(0, 1, Sort.by(Sort.Direction.DESC, "id")))

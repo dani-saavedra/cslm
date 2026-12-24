@@ -1,0 +1,71 @@
+#   docker compose -f deploy/local/docker-compose.yml up -d
+name: apps-local
+
+x-app: &app
+  image: nginx:1.27-alpine
+  restart: unless-stopped
+  depends_on:
+    certificados:
+      condition: service_completed_successfully
+
+services:
+  certificados:
+    image: alpine/openssl:3.5.4
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        crear() {
+          [ -f /certs/$$1/tls.crt ] && return 0
+          openssl req -x509 -newkey rsa:2048 -nodes -days $$2 \
+            -keyout /certs/$$1/tls.key -out /certs/$$1/tls.crt \
+            -subj "/O=CSLM Demo/CN=$$1.cslm.lab" \
+            -addext "subjectAltName=DNS:$$1.cslm.lab,DNS:host.docker.internal" 2>/dev/null
+          echo "Certificado creado: $$1 ($$2 dias)"
+        }
+        crear corporate-banking 200
+        crear mobile-banking 60
+        crear payments 15
+        crear treasury 3
+    volumes:
+      - corporate-banking:/certs/corporate-banking
+      - mobile-banking:/certs/mobile-banking
+      - payments:/certs/payments
+      - treasury:/certs/treasury
+  hola-mundo-1:
+    <<: *app
+    environment: { APP_PORT: 8443, APP_MENSAJE: Hola mundo 1 }
+    ports: ["8443:8443"]
+    volumes:
+      - ./mensaje.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - corporate-banking:/etc/nginx/certs:ro
+
+  hola-mundo-2:
+    <<: *app
+    environment: { APP_PORT: 8444, APP_MENSAJE: Hola mundo 2 }
+    ports: ["8444:8444"]
+    volumes:
+      - ./mensaje.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - mobile-banking:/etc/nginx/certs:ro
+
+  hola-mundo-3:
+    <<: *app
+    environment: { APP_PORT: 8445, APP_MENSAJE: Hola mundo 3 }
+    ports: ["8445:8445"]
+    volumes:
+      - ./mensaje.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - payments:/etc/nginx/certs:ro
+
+  hola-mundo-4:
+    <<: *app
+    environment: { APP_PORT: 8446, APP_MENSAJE: Hola mundo 4 }
+    ports: ["8446:8446"]
+    volumes:
+      - ./mensaje.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - treasury:/etc/nginx/certs:ro
+
+volumes:
+  corporate-banking:
+  mobile-banking:
+  payments:
+  treasury:

@@ -1,0 +1,38 @@
+name: apps
+
+x-app: &app
+  image: nginx:1.27-alpine
+  restart: unless-stopped
+
+services:
+  corporate-banking:
+    <<: *app
+    environment: { APP_PORT: 8443, APP_MENSAJE: Hola mundo 1 }
+    ports: ["${BIND_IP:-0.0.0.0}:8443:8443"]
+    volumes:
+      - ../../local/mensaje.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./certs/corporate-banking:/etc/nginx/certs:ro
+
+  mobile-banking:
+    <<: *app
+    environment: { APP_PORT: 8444, APP_MENSAJE: Hola mundo 2 }
+    ports: ["${BIND_IP:-0.0.0.0}:8444:8444"]
+    volumes:
+      - ../../local/mensaje.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./certs/mobile-banking:/etc/nginx/certs:ro
+
+  payments:
+    <<: *app
+    environment: { APP_PORT: 8445, APP_MENSAJE: Hola mundo 3 }
+    ports: ["${BIND_IP:-0.0.0.0}:8445:8445"]
+    volumes:
+      - ../../local/mensaje.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./certs/payments:/etc/nginx/certs:ro
+
+  treasury:
+    <<: *app
+    environment: { APP_PORT: 8446, APP_MENSAJE: Hola mundo 4 }
+    ports: ["${BIND_IP:-0.0.0.0}:8446:8446"]
+    volumes:
+      - ../../local/mensaje.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./certs/treasury:/etc/nginx/certs:ro

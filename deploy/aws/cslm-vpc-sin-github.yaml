@@ -1,0 +1,168 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Demo CSLM sin GitHub: una VPC, dos EC2 con 4 aplicaciones HTTPS (certificados autofirmados) y CSLM
+  para descubrirlos. El codigo se descarga de un paquete que subes a S3.
+
+Parameters:
+  MiIP:
+    Type: String
+    Description: Tu IP publica seguida de /32 (ej. 190.10.20.30/32). Solo desde ahi se podra entrar.
+    AllowedPattern: '^(\d{1,3}\.){3}\d{1,3}/(1[6-9]|2\d|3[0-2])$'
+    ConstraintDescription: Debe ser una IP en formato CIDR, por ejemplo 190.10.20.30/32
+  CodigoUrl:
+    Type: String
+    NoEcho: true
+    Description: URL prefirmada (presigned URL) del archivo cslm-aws.tar.gz que subiste a S3.
+    AllowedPattern: '^https://[^'' ]+$'
+    ConstraintDescription: Debe ser la URL completa que empieza por https://
+  ParDeClaves:
+    Type: String
+    Default: ''
+    Description: Opcional. Nombre de un Key Pair existente si quieres entrar por SSH.
+  Ami:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id
+
+Conditions:
+  ConClaves: !Not [!Equals [!Ref ParDeClaves, '']]
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.0.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{Key: Name, Value: cslm-demo}]
+
+  Internet:
+    Type: AWS::EC2::InternetGateway
+
+  InternetEnVpc:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref Internet
+
+  Subred:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.0.1.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+      MapPublicIpOnLaunch: true
+      Tags: [{Key: Name, Value: cslm-demo}]
+
+  Rutas:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+
+  RutaInternet:
+    Type: AWS::EC2::Route
+    DependsOn: InternetEnVpc
+    Properties:
+      RouteTableId: !Ref Rutas
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref Internet
+
+  RutasEnSubred:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref Subred
+      RouteTableId: !Ref Rutas
+
+  Firewall:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: CSLM demo - solo mi IP desde internet
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 22, ToPort: 22, CidrIp: !Ref MiIP, Description: SSH}
+        - {IpProtocol: tcp, FromPort: 8081, ToPort: 8081, CidrIp: !Ref MiIP, Description: CSLM}
+        - {IpProtocol: tcp, FromPort: 8025, ToPort: 8025, CidrIp: !Ref MiIP, Description: MailHog}
+        - {IpProtocol: tcp, FromPort: 8443, ToPort: 8446, CidrIp: !Ref MiIP, Description: Apps}
+  AppsDentroDeLaVpc:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref Firewall
+      SourceSecurityGroupId: !Ref Firewall
+      IpProtocol: tcp
+      FromPort: 8443
+      ToPort: 8446
+
+  MaquinaApps:
+    Type: AWS::EC2::Instance
+    DependsOn: [RutaInternet, RutasEnSubred]
+    Properties:
+      ImageId: !Ref Ami
+      InstanceType: t3.micro
+      KeyName: !If [ConClaves, !Ref ParDeClaves, !Ref 'AWS::NoValue']
+      SubnetId: !Ref Subred
+      PrivateIpAddress: 10.0.1.20
+      SecurityGroupIds: [!Ref Firewall]
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: {VolumeSize: 10, VolumeType: gp3}
+      Tags: [{Key: Name, Value: cslm-apps}]
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euxo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -y
+          apt-get install -y curl openssl
+          mkdir -p /opt/cslm
+          set +x
+          curl -fsSL --retry 5 --retry-delay 5 '${CodigoUrl}' -o /tmp/cslm-aws.tar.gz
+          set -x
+          tar -xzf /tmp/cslm-aws.tar.gz -C /opt/cslm --strip-components=1
+          bash /opt/cslm/deploy/aws/instalar.sh apps
+
+  MaquinaCslm:
+    Type: AWS::EC2::Instance
+    DependsOn: [RutaInternet, RutasEnSubred]
+    Properties:
+      ImageId: !Ref Ami
+      # c7i-flex.large (2 vCPU, 4 GB): permitido en el plan gratuito de AWS; t3.medium no.
+      InstanceType: c7i-flex.large
+      KeyName: !If [ConClaves, !Ref ParDeClaves, !Ref 'AWS::NoValue']
+      SubnetId: !Ref Subred
+      PrivateIpAddress: 10.0.1.10
+      SecurityGroupIds: [!Ref Firewall]
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: {VolumeSize: 30, VolumeType: gp3}
+      Tags: [{Key: Name, Value: cslm-servidor}]
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euxo pipefail
+          # Memoria de intercambio para que compilar backend y frontend no se quede corto.
+          fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -y
+          apt-get install -y curl openssl
+          mkdir -p /opt/cslm
+          set +x
+          curl -fsSL --retry 5 --retry-delay 5 '${CodigoUrl}' -o /tmp/cslm-aws.tar.gz
+          set -x
+          tar -xzf /tmp/cslm-aws.tar.gz -C /opt/cslm --strip-components=1
+          bash /opt/cslm/deploy/aws/instalar.sh cslm
+
+Outputs:
+  CSLM:
+    Value: !Sub http://${MaquinaCslm.PublicIp}:8081
+    Description: Abrir unos 10 a 15 minutos despues de crear el stack
+  CorreosDePrueba:
+    Value: !Sub http://${MaquinaCslm.PublicIp}:8025
+  HolaMundo1:
+    Value: !Sub https://${MaquinaCslm.PublicIp}:8443
+  HolaMundo2:
+    Value: !Sub https://${MaquinaCslm.PublicIp}:8444
+  HolaMundo3:
+    Value: !Sub https://${MaquinaApps.PublicIp}:8445
+  HolaMundo4:
+    Value: !Sub https://${MaquinaApps.PublicIp}:8446
+  QueEscanear:
+    Value: 'Hosts 10.0.1.0/27 - Puertos 8443, 8444, 8445, 8446'

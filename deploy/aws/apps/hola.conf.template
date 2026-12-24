@@ -1,0 +1,12 @@
+server {
+    listen ${APP_PORT} ssl;
+    server_name _;
+
+    ssl_certificate     /etc/nginx/certs/tls.crt;
+    ssl_certificate_key /etc/nginx/certs/tls.key;
+
+    location / {
+        default_type "text/plain; charset=utf-8";
+        return 200 "Hola mundo desde ${APP_NAME} (puerto ${APP_PORT})\n";
+    }
+}

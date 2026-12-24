@@ -37,15 +37,11 @@ export interface AssetRenewal {
   updatedAt: string | null;
   newAssetId: number | null;
   newAssetName: string | null;
-  // The CSR (PKCS#10) generated in the browser for this renewal - public information only,
-  // so it's safe to keep here and re-download as many times as needed.
   csrPem: string | null;
   csrGeneratedAt: string | null;
   notes: string | null;
 }
 
-// Another certificate in the same chain of trust (issuer or issued), with its own semaphore so
-// an about-to-expire intermediate is visible even when the certificate being viewed is healthy.
 export interface CertificateChainSummary {
   id: number;
   name: string;

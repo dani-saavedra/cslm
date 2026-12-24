@@ -29,7 +29,6 @@ import type {
   User,
 } from '../types';
 
-// ---- Auth ----
 export interface LoginResponse {
   token: string;
   username: string;
@@ -43,7 +42,6 @@ export const getAuthConfig = () =>
     .get<{ googleSsoEnabled: boolean; demoDataEnabled: boolean }>('/auth/config')
     .then((r) => r.data);
 
-// ---- Dashboard ----
 export const getDashboardSummary = (teamId?: number) =>
   apiClient.get<DashboardSummary>('/dashboard/summary', { params: { teamId } }).then((r) => r.data);
 export const getExpiringAssets = (withinDays?: number, teamId?: number) =>
@@ -56,7 +54,6 @@ export async function exportExpiringAssetsCsv(withinDays?: number, teamId?: numb
   downloadBlobResponse(response, 'proximos_vencimientos.csv');
 }
 
-// ---- Certificates ----
 export interface AssetSearchParams {
   environmentId?: number;
   production?: boolean;
@@ -122,7 +119,6 @@ export const importCertificates = (file: File) => {
     .then((r) => r.data);
 };
 
-// ---- Certificate renewals ----
 export const listCertificateRenewals = (certificateId: number) =>
   apiClient.get<AssetRenewal[]>(`/certificates/${certificateId}/renewals`).then((r) => r.data);
 export const requestCertificateRenewal = (certificateId: number, notes?: string) =>
@@ -143,7 +139,6 @@ export const completeRenewalWithCertificate = (renewalId: number, file: File) =>
     .then((r) => r.data);
 };
 
-// ---- Secrets ----
 export const searchSecrets = (params: AssetSearchParams) =>
   apiClient.get<Page<Secret>>('/secrets', { params }).then((r) => r.data);
 export const getSecret = (id: number) => apiClient.get<Secret>(`/secrets/${id}`).then((r) => r.data);
@@ -159,7 +154,6 @@ export async function exportSecretsCsv(params: Omit<AssetSearchParams, 'page' | 
 export const getSecretDependencies = (id: number) =>
   apiClient.get<GraphResponse>(`/secrets/${id}/dependencies`).then((r) => r.data);
 
-// ---- Applications ----
 export const searchApplications = (params: { search?: string; page?: number; size?: number }) =>
   apiClient.get<Page<Application>>('/applications', { params }).then((r) => r.data);
 export const getApplication = (id: number) => apiClient.get<Application>(`/applications/${id}`).then((r) => r.data);
@@ -173,7 +167,6 @@ export const getApplicationAssets = (id: number) =>
 export const getApplicationGraph = (id: number) =>
   apiClient.get<GraphResponse>(`/applications/${id}/graph`).then((r) => r.data);
 
-// ---- Environments ----
 export const listEnvironments = (onlyActive = false) =>
   apiClient.get<Environment[]>('/environments', { params: { onlyActive } }).then((r) => r.data);
 export const createEnvironment = (payload: Record<string, unknown>) =>
@@ -182,7 +175,6 @@ export const updateEnvironment = (id: number, payload: Record<string, unknown>) 
   apiClient.put<Environment>(`/environments/${id}`, payload).then((r) => r.data);
 export const deleteEnvironment = (id: number) => apiClient.delete(`/environments/${id}`);
 
-// ---- Teams ----
 export const listTeams = () => apiClient.get<Team[]>('/teams').then((r) => r.data);
 export const createTeam = (payload: Record<string, unknown>) => apiClient.post<Team>('/teams', payload).then((r) => r.data);
 export const updateTeam = (id: number, payload: Record<string, unknown>) =>
@@ -191,7 +183,6 @@ export const deleteTeam = (id: number) => apiClient.delete(`/teams/${id}`);
 export const getMyTeamMembers = () => apiClient.get<TeamMember[]>('/teams/my-members').then((r) => r.data);
 export const getMyTeam = () => apiClient.get<Team | null>('/teams/my-team').then((r) => r.data);
 
-// ---- Catalogs ----
 export const listAssetTypes = (category?: 'CERTIFICATE' | 'SECRET') =>
   apiClient.get<AssetType[]>('/admin/asset-types', { params: { category } }).then((r) => r.data);
 export const createAssetType = (payload: Record<string, unknown>) =>
@@ -207,7 +198,6 @@ export const updateLocationType = (id: number, payload: Record<string, unknown>)
   apiClient.put<LocationType>(`/admin/location-types/${id}`, payload).then((r) => r.data);
 export const deleteLocationType = (id: number) => apiClient.delete(`/admin/location-types/${id}`);
 
-// ---- Application <-> Asset links ----
 export const linkAsset = (payload: {
   applicationId: number;
   assetType: string;
@@ -218,7 +208,6 @@ export const linkAsset = (payload: {
 export const unlinkAsset = (applicationId: number, assetType: string, assetId: number) =>
   apiClient.delete('/application-assets', { params: { applicationId, assetType, assetId } });
 
-// ---- Notifications ----
 export const listNotificationHistory = (params: { page?: number; size?: number }) =>
   apiClient.get<Page<NotificationHistoryItem>>('/notifications', { params }).then((r) => r.data);
 export const sendTestNotification = (assetType: string, assetId: number) =>
@@ -230,11 +219,9 @@ export const updateNotificationRule = (id: number, payload: Record<string, unkno
   apiClient.put<NotificationRule>(`/notifications/rules/${id}`, payload).then((r) => r.data);
 export const deleteNotificationRule = (id: number) => apiClient.delete(`/notifications/rules/${id}`);
 
-// ---- Audit log ----
 export const listAuditLog = (params: { entityName?: string; entityId?: string; page?: number; size?: number }) =>
   apiClient.get<Page<AuditLogEntry>>('/audit-log', { params }).then((r) => r.data);
 
-// ---- Users (admin) ----
 export const listUsers = () => apiClient.get<User[]>('/admin/users').then((r) => r.data);
 export const createUser = (payload: Record<string, unknown>) => apiClient.post<User>('/admin/users', payload).then((r) => r.data);
 export const updateUser = (id: number, payload: Record<string, unknown>) =>
@@ -267,7 +254,6 @@ export const approveDiscovered = (payload: {
 export const ignoreDiscovered = (ids: number[], reason?: string) =>
   apiClient.post<BulkDecisionResult>('/discovery/findings/ignore', { ids, reason }).then((r) => r.data);
 
-// ---- System settings ----
 export const listSystemSettings = () => apiClient.get<SystemSetting[]>('/admin/settings').then((r) => r.data);
 export const updateSystemSetting = (key: string, value: string) =>
   apiClient.put<SystemSetting>(`/admin/settings/${key}`, { value }).then((r) => r.data);

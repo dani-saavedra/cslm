@@ -1,22 +1,9 @@
--- =========================================================================
--- V12: Network discovery of TLS certificates (proof of concept)
---
--- An ADMIN registers "scan targets" (hosts / IPs / IPv4 CIDR ranges + ports)
--- with a default classification (environment, team, application, location
--- type). A scan connects over TLS to every host:port, reads the public
--- certificate the server presents and either registers it in the inventory
--- (AUTOMATICO mode), leaves it PENDIENTE for (bulk) approval (REVISION mode),
--- or marks it CONOCIDO when the same serial_number + issuer is already
--- registered. See com.cslm.discovery and docs/PROMPT_descubrimiento_red.md.
--- =========================================================================
-
 CREATE TABLE scan_targets (
     id                BIGINT AUTO_INCREMENT PRIMARY KEY,
     name              VARCHAR(150) NOT NULL,
-    -- One host / IP / IPv4 CIDR per line (or comma separated).
     hosts             VARCHAR(4000) NOT NULL,
     ports             VARCHAR(500) NOT NULL DEFAULT '443',
-    mode              VARCHAR(20) NOT NULL DEFAULT 'REVISION', -- AUTOMATICO, REVISION
+    mode              VARCHAR(20) NOT NULL DEFAULT 'REVISION',
     environment_id    BIGINT,
     team_id           BIGINT,
     application_id    BIGINT,
@@ -35,7 +22,7 @@ CREATE TABLE scan_targets (
 CREATE TABLE scan_runs (
     id                    BIGINT AUTO_INCREMENT PRIMARY KEY,
     scan_target_id        BIGINT NOT NULL,
-    status                VARCHAR(20) NOT NULL DEFAULT 'EN_CURSO', -- EN_CURSO, COMPLETADO, FALLIDO
+    status                VARCHAR(20) NOT NULL DEFAULT 'EN_CURSO',
     triggered_by          VARCHAR(100),
     started_at            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     finished_at           DATETIME,
@@ -68,8 +55,7 @@ CREATE TABLE discovered_certificates (
     algorithm           VARCHAR(100),
     key_size            INT,
     certificate_pem     LONGTEXT,
-    status              VARCHAR(20) NOT NULL DEFAULT 'PENDIENTE', -- PENDIENTE, REGISTRADO, CONOCIDO, IGNORADO
-    -- The inventory certificate this finding was registered as / matched to.
+    status              VARCHAR(20) NOT NULL DEFAULT 'PENDIENTE',
     certificate_id      BIGINT,
     decided_by          VARCHAR(100),
     decided_at          DATETIME,

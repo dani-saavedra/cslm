@@ -58,9 +58,6 @@ public class SecurityConfig {
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
-        // Explicit allow-list (cslm.cors.allowed-origins / CORS_ALLOWED_ORIGINS, comma-separated)
-        // instead of a wildcard - a reflected "*" together with allowCredentials(true) would let
-        // any origin read authenticated responses (see the security audit's CORS finding).
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(Arrays.asList(corsAllowedOrigins));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
@@ -81,24 +78,14 @@ public class SecurityConfig {
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/login", "/api/auth/config").permitAll()
-                        // Google's redirect dance - harmless to leave public when SSO is off:
-                        // with no oauth2Login() configured below, nothing maps these paths and
-                        // they just 404 instead of a confusing 401.
                         .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
-                        // Health is public (no details - see management.endpoint.health.show-details)
-                        // so load balancers/orchestrators can probe it without credentials.
-                        // Everything else under /actuator (metrics, prometheus, info, scheduledtasks,
-                        // full health details) is operational data and requires an ADMIN token.
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
-        // Toggle: cslm.sso.google.enabled (SSO_GOOGLE_ENABLED). Off -> this block never runs,
-        // ClientRegistrationRepository doesn't even exist (see OAuth2ClientConfig), and the
-        // app behaves exactly as it did before Google SSO existed.
         if (googleSsoProperties.isEnabled()) {
             http.oauth2Login(oauth2 -> oauth2
                     .successHandler(googleOAuth2LoginSuccessHandler)

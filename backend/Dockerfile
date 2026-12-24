@@ -3,7 +3,6 @@ WORKDIR /build
 COPY gradlew settings.gradle build.gradle ./
 COPY gradle ./gradle
 RUN chmod +x gradlew
-# Warm the dependency cache in its own layer so source-only changes rebuild fast.
 RUN ./gradlew --no-daemon --quiet dependencies || true
 COPY src ./src
 RUN ./gradlew --no-daemon --quiet clean bootJar -x test

@@ -76,6 +76,15 @@ cslm:
     # Lista explícita, no comodín (CWE-942 / hallazgo de CORS de la auditoría): un "*" reflejado
     # junto con allowCredentials(true) dejaría que cualquier origen lea respuestas autenticadas.
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:8081}
+  discovery:
+    max-hosts-per-target: ${DISCOVERY_MAX_HOSTS_PER_TARGET:256}
+    max-endpoints-per-run: ${DISCOVERY_MAX_ENDPOINTS_PER_RUN:2048}
+    max-ports-per-target: ${DISCOVERY_MAX_PORTS_PER_TARGET:20}
+    connect-timeout-ms: ${DISCOVERY_CONNECT_TIMEOUT_MS:3000}
+    read-timeout-ms: ${DISCOVERY_READ_TIMEOUT_MS:5000}
+    threads: ${DISCOVERY_THREADS:16}
+    schedule-enabled: ${DISCOVERY_SCHEDULE_ENABLED:false}
+    cron: ${DISCOVERY_CRON:0 0 2 * * *}
 
 springdoc:
   swagger-ui:
